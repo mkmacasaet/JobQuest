@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import { JOB_STATUSES, STATUS_STYLES, getLevelProgress } from "../utils/gamification";
+import { INTERVIEW_STAGES, JOB_STATUSES, STATUS_STYLES, getLevelProgress } from "../utils/gamification";
 
 export default function Dashboard({ data, onNavigate, onToggleQuest }) {
   const { profile, jobs, quests, achievements } = data;
@@ -9,13 +9,13 @@ export default function Dashboard({ data, onNavigate, onToggleQuest }) {
   const dailyGoal = Number(profile.dailyGoal) || 10;
   const appliedToday = jobs.filter((j) => j.appliedDate === today).length;
   const appliedCount = jobs.filter((j) => j.status !== "Researching").length;
-  const interviewCount = jobs.filter((j) =>
-    ["Interview Scheduled", "Interview Completed", "Offer", "Accepted"].includes(j.status)
+  const interviewCount = jobs.filter(
+    (j) => INTERVIEW_STAGES.includes(j.status) || j.status === "Offer" || j.status === "Accepted"
   ).length;
   const completedQuests = quests.filter((q) => q.completed).length;
 
   const upcomingInterviews = jobs
-    .filter((j) => j.interviewDate && ["Phone Screen", "Interview Scheduled"].includes(j.status))
+    .filter((j) => j.interviewDate && INTERVIEW_STAGES.includes(j.status))
     .sort((a, b) => a.interviewDate.localeCompare(b.interviewDate));
 
   const activeQuests = quests.filter((q) => !q.completed).slice(0, 4);

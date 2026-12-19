@@ -1,5 +1,5 @@
 import { INITIAL_DEMO_DATA } from "../data/demoData";
-import { BADGE_CATALOG, STAGE_BASE_XP, getRankTitle } from "../utils/gamification";
+import { BADGE_CATALOG, INTERVIEW_STAGES, STAGE_BASE_XP, getRankTitle } from "../utils/gamification";
 
 const DEMO_STORAGE_KEY = "jobquest_demo_store_v2";
 const PIN_STORAGE_KEY = "jobquest_live_pin";
@@ -72,8 +72,8 @@ function applyDemoProgress(store, baseXp) {
 function evaluateDemoBadges(store) {
   const unlockedKeys = new Set(store.achievements.map((a) => a.key));
   const appliedCount = store.jobs.filter((j) => j.status !== "Researching").length;
-  const hasInterview = store.jobs.some((j) =>
-    ["Interview Scheduled", "Interview Completed", "Offer", "Accepted"].includes(j.status)
+  const hasInterview = store.jobs.some(
+    (j) => INTERVIEW_STAGES.includes(j.status) || j.status === "Offer" || j.status === "Accepted"
   );
   const hasOffer = store.jobs.some((j) => j.status === "Offer" || j.status === "Accepted");
   const hasBossDone = store.quests.some((q) => q.category === "boss" && q.completed);

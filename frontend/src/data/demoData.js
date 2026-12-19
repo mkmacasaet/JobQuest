@@ -23,7 +23,7 @@ export const INITIAL_DEMO_DATA = {
       id: "demo-job-1",
       company: "CloudScale AI",
       role: "Automation & Operations Coordinator",
-      status: "Interview Scheduled",
+      status: "Hiring Manager Interview",
       dateFound: today,
       appliedDate: today,
       targetTrack: "Ops / Coordinator",

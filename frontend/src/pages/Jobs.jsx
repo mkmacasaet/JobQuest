@@ -4,10 +4,13 @@ import { JOB_STATUSES, STATUS_STYLES } from "../utils/gamification";
 
 const NEXT_STATUS = {
   Researching: "Applied",
-  Applied: "Phone Screen",
-  "Phone Screen": "Interview Scheduled",
-  "Interview Scheduled": "Interview Completed",
-  "Interview Completed": "Offer",
+  Applied: "HR Screening",
+  "HR Screening": "Assessment / Test",
+  "Assessment / Test": "Hiring Manager Interview",
+  "Hiring Manager Interview": "Technical / Team Interview",
+  "Technical / Team Interview": "Final / Executive Interview",
+  "Final / Executive Interview": "Reference / Background",
+  "Reference / Background": "Offer",
   Offer: "Accepted",
 };
 

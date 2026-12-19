@@ -1,9 +1,12 @@
 export const JOB_STATUSES = [
   "Researching",
   "Applied",
-  "Phone Screen",
-  "Interview Scheduled",
-  "Interview Completed",
+  "HR Screening",
+  "Assessment / Test",
+  "Hiring Manager Interview",
+  "Technical / Team Interview",
+  "Final / Executive Interview",
+  "Reference / Background",
   "Offer",
   "Accepted",
   "Rejected",
@@ -14,15 +17,25 @@ export const JOB_STATUSES = [
 export const STAGE_BASE_XP = {
   Researching: 10,
   Applied: 50,
-  "Phone Screen": 75,
-  "Interview Scheduled": 150,
-  "Interview Completed": 175,
+  "HR Screening": 75,
+  "Assessment / Test": 100,
+  "Hiring Manager Interview": 150,
+  "Technical / Team Interview": 200,
+  "Final / Executive Interview": 275,
+  "Reference / Background": 350,
   Offer: 500,
   Accepted: 1000,
   Rejected: 0,
   Withdrawn: 0,
   "Ghosted (No Response)": 0,
 };
+
+export const INTERVIEW_STAGES = [
+  "HR Screening",
+  "Hiring Manager Interview",
+  "Technical / Team Interview",
+  "Final / Executive Interview",
+];
 
 export const TARGET_TRACKS = [
   "Ops / Coordinator",
@@ -62,9 +75,12 @@ export const BADGE_CATALOG = [
 export const STATUS_STYLES = {
   Researching: "bg-slate-100 text-slate-700",
   Applied: "bg-blue-50 text-blue-700",
-  "Phone Screen": "bg-sky-50 text-sky-700",
-  "Interview Scheduled": "bg-amber-50 text-amber-800",
-  "Interview Completed": "bg-amber-100 text-amber-900",
+  "HR Screening": "bg-sky-50 text-sky-700",
+  "Assessment / Test": "bg-sky-100 text-sky-800",
+  "Hiring Manager Interview": "bg-amber-50 text-amber-800",
+  "Technical / Team Interview": "bg-amber-100 text-amber-900",
+  "Final / Executive Interview": "bg-amber-200 text-amber-950",
+  "Reference / Background": "bg-blue-100 text-blue-900",
   Offer: "bg-emerald-50 text-emerald-700",
   Accepted: "bg-emerald-600 text-white",
   Rejected: "bg-red-50 text-red-700",

@@ -39,15 +39,25 @@ const ACHIEVEMENT_HEADERS = [
 const STAGE_BASE_XP = {
   Researching: 10,
   Applied: 50,
-  "Phone Screen": 75,
-  "Interview Scheduled": 150,
-  "Interview Completed": 175,
+  "HR Screening": 75,
+  "Assessment / Test": 100,
+  "Hiring Manager Interview": 150,
+  "Technical / Team Interview": 200,
+  "Final / Executive Interview": 275,
+  "Reference / Background": 350,
   Offer: 500,
   Accepted: 1000,
   Rejected: 0,
   Withdrawn: 0,
   "Ghosted (No Response)": 0,
 };
+
+const INTERVIEW_STAGES = [
+  "HR Screening",
+  "Hiring Manager Interview",
+  "Technical / Team Interview",
+  "Final / Executive Interview",
+];
 
 const BADGE_CATALOG = {
   first_blood: { title: "First Blood", description: "Submit your 1st job application", icon: "Sword" },
@@ -266,7 +276,7 @@ function createJob_(payload) {
     updatedAt: now,
   };
 
-  if ((job.status === "Interview Scheduled" || job.status === "Phone Screen") && job.interviewDate) {
+  if (INTERVIEW_STAGES.indexOf(job.status) !== -1 && job.interviewDate) {
     job.calendarEventId = syncInterviewCalendarEvent_(job);
   }
 
@@ -312,7 +322,7 @@ function updateJob_(payload) {
       updated.nextFollowUpDate = addDaysIso_(7);
     }
   }
-  if ((updated.status === "Interview Scheduled" || updated.status === "Phone Screen") && updated.interviewDate) {
+  if (INTERVIEW_STAGES.indexOf(updated.status) !== -1 && updated.interviewDate) {
     updated.calendarEventId = syncInterviewCalendarEvent_(updated);
   }
 
@@ -525,7 +535,7 @@ function evaluateBadges_(profile) {
 
   const appliedCount = jobs.filter((j) => j.status !== "Researching").length;
   const hasInterview = jobs.some((j) =>
-    ["Interview Scheduled", "Interview Completed", "Offer", "Accepted"].indexOf(j.status) !== -1
+    INTERVIEW_STAGES.indexOf(j.status) !== -1 || j.status === "Offer" || j.status === "Accepted"
   );
   const hasOffer = jobs.some((j) => j.status === "Offer" || j.status === "Accepted");
   const hasBossDone = quests.some((q) => q.category === "boss" && (q.completed === true || q.completed === "TRUE"));
