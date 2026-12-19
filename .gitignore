@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Build outputs
+dist/
+frontend/dist/
+.wrangler/
+
+# Environment & Secrets (NEVER commit)
+.env
+.env.local
+.env.*.local
+.dev.vars
+frontend/.dev.vars
+gas-backend/.clasp.json
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

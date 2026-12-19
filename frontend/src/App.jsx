@@ -1,0 +1,257 @@
+import { useCallback, useEffect, useState } from "react";
+import Sidebar from "./components/Sidebar";
+import TopPlayerBar from "./components/TopPlayerBar";
+import PinModal from "./components/PinModal";
+import XpToast from "./components/XpToast";
+import JobModal from "./components/JobModal";
+import Dashboard from "./pages/Dashboard";
+import Jobs from "./pages/Jobs";
+import Quests from "./pages/Quests";
+import Profile from "./pages/Profile";
+import {
+  api,
+  getSavedMode,
+  resetDemoStore,
+  setSavedMode,
+  setSavedPin,
+} from "./services/api";
+
+export default function App() {
+  const [mode, setMode] = useState(getSavedMode);
+  const [activePage, setActivePage] = useState("dashboard");
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState(null);
+
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [pinError, setPinError] = useState("");
+  const [pinLoading, setPinLoading] = useState(false);
+
+  const [jobModalOpen, setJobModalOpen] = useState(false);
+  const [editingJob, setEditingJob] = useState(null);
+
+  const showToast = useCallback((title, subtitle = "", badge = false) => {
+    setToast({ title, subtitle, badge });
+    setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  const loadData = useCallback(async (targetMode) => {
+    setLoading(true);
+    try {
+      const res = await api.bootstrap(targetMode);
+      setData(res);
+    } catch (err) {
+      if (err.message === "UNAUTHORIZED_PIN") {
+        setSavedMode("demo");
+        setSavedPin("");
+        setMode("demo");
+        const demo = await api.bootstrap("demo");
+        setData(demo);
+        setPinError("Invalid PIN. Returned to Demo Mode.");
+        setPinModalOpen(true);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData(mode);
+  }, [mode, loadData]);
+
+  const handleRewardFeedback = (result, label) => {
+    if (result.unlockedBadges && result.unlockedBadges.length > 0) {
+      showToast(`Badge Unlocked: ${result.unlockedBadges[0].title}!`, result.unlockedBadges[0].description, true);
+    } else if (result.xpGained > 0) {
+      showToast(`+${result.xpGained} XP`, label);
+    }
+  };
+
+  const handleSaveJob = async (form) => {
+    if (editingJob) {
+      const res = await api.updateJob(mode, { ...form, id: editingJob.id });
+      setData((prev) => ({
+        ...prev,
+        profile: res.profile,
+        jobs: prev.jobs.map((j) => (j.id === res.job.id ? res.job : j)),
+        achievements: res.unlockedBadges?.length ? [...prev.achievements, ...res.unlockedBadges] : prev.achievements,
+      }));
+      handleRewardFeedback(res, `${res.job.company} updated`);
+    } else {
+      const res = await api.createJob(mode, form);
+      setData((prev) => ({
+        ...prev,
+        profile: res.profile,
+        jobs: [res.job, ...prev.jobs],
+        achievements: res.unlockedBadges?.length ? [...prev.achievements, ...res.unlockedBadges] : prev.achievements,
+      }));
+      handleRewardFeedback(res, `${res.job.company} added`);
+    }
+    setJobModalOpen(false);
+    setEditingJob(null);
+  };
+
+  const handleAdvanceJob = async (job, nextStatus) => {
+    const res = await api.updateJob(mode, { id: job.id, status: nextStatus });
+    setData((prev) => ({
+      ...prev,
+      profile: res.profile,
+      jobs: prev.jobs.map((j) => (j.id === res.job.id ? res.job : j)),
+      achievements: res.unlockedBadges?.length ? [...prev.achievements, ...res.unlockedBadges] : prev.achievements,
+    }));
+    handleRewardFeedback(res, `${job.company} → ${nextStatus}`);
+  };
+
+  const handleDeleteJob = async (id) => {
+    await api.deleteJob(mode, id);
+    setData((prev) => ({ ...prev, jobs: prev.jobs.filter((j) => j.id !== id) }));
+  };
+
+  const handleCreateQuest = async (payload) => {
+    const res = await api.createQuest(mode, payload);
+    setData((prev) => ({ ...prev, quests: [res.quest, ...prev.quests] }));
+  };
+
+  const handleToggleQuest = async (id) => {
+    const res = await api.toggleQuest(mode, id);
+    setData((prev) => ({
+      ...prev,
+      profile: res.profile,
+      quests: prev.quests.map((q) => (q.id === res.quest.id ? res.quest : q)),
+      achievements: res.unlockedBadges?.length ? [...prev.achievements, ...res.unlockedBadges] : prev.achievements,
+    }));
+    handleRewardFeedback(res, res.quest.title);
+  };
+
+  const handleDeleteQuest = async (id) => {
+    await api.deleteQuest(mode, id);
+    setData((prev) => ({ ...prev, quests: prev.quests.filter((q) => q.id !== id) }));
+  };
+
+  const handleSaveProfile = async (updates) => {
+    const updated = await api.saveProfile(mode, updates);
+    setData((prev) => ({ ...prev, profile: updated }));
+  };
+
+  const handleUnlockLive = async (pin) => {
+    setPinLoading(true);
+    setPinError("");
+    setSavedPin(pin);
+    try {
+      const liveData = await api.bootstrap("live");
+      setSavedMode("live");
+      setMode("live");
+      setData(liveData);
+      setPinModalOpen(false);
+      showToast("Live Mode Unlocked", "Connected to your Google Sheet & Calendar");
+    } catch (err) {
+      setSavedPin("");
+      setPinError(err.message === "UNAUTHORIZED_PIN" ? "Incorrect PIN. Please try again." : err.message);
+    } finally {
+      setPinLoading(false);
+    }
+  };
+
+  const handleSwitchToDemo = () => {
+    setSavedMode("demo");
+    setSavedPin("");
+    setMode("demo");
+  };
+
+  const handleResetDemo = () => {
+    const fresh = resetDemoStore();
+    setData(fresh);
+    showToast("Demo Reset", "Sample data restored");
+  };
+
+  if (loading || !data) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="text-sm font-semibold text-blue-600 animate-pulse">Loading JobQuest...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex">
+      <Sidebar
+        activePage={activePage}
+        onNavigate={setActivePage}
+        mode={mode}
+        onResetDemo={handleResetDemo}
+      />
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <TopPlayerBar
+          profile={data.profile}
+          mode={mode}
+          onSwitchToDemo={handleSwitchToDemo}
+          onOpenPinModal={() => {
+            setPinError("");
+            setPinModalOpen(true);
+          }}
+          onQuickAddJob={() => {
+            setEditingJob(null);
+            setJobModalOpen(true);
+          }}
+        />
+
+        <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
+          {activePage === "dashboard" && (
+            <Dashboard data={data} onNavigate={setActivePage} onToggleQuest={handleToggleQuest} />
+          )}
+          {activePage === "jobs" && (
+            <Jobs
+              jobs={data.jobs}
+              onAddJob={() => {
+                setEditingJob(null);
+                setJobModalOpen(true);
+              }}
+              onEditJob={(job) => {
+                setEditingJob(job);
+                setJobModalOpen(true);
+              }}
+              onAdvanceJob={handleAdvanceJob}
+              onDeleteJob={handleDeleteJob}
+            />
+          )}
+          {activePage === "quests" && (
+            <Quests
+              quests={data.quests}
+              onCreateQuest={handleCreateQuest}
+              onToggleQuest={handleToggleQuest}
+              onDeleteQuest={handleDeleteQuest}
+            />
+          )}
+          {activePage === "profile" && (
+            <Profile
+              profile={data.profile}
+              achievements={data.achievements}
+              onSaveProfile={handleSaveProfile}
+            />
+          )}
+        </main>
+      </div>
+
+      <JobModal
+        isOpen={jobModalOpen}
+        initialJob={editingJob}
+        onClose={() => {
+          setJobModalOpen(false);
+          setEditingJob(null);
+        }}
+        onSave={handleSaveJob}
+      />
+
+      <PinModal
+        isOpen={pinModalOpen}
+        onClose={() => setPinModalOpen(false)}
+        onSubmit={handleUnlockLive}
+        error={pinError}
+        loading={pinLoading}
+      />
+
+      <XpToast toast={toast} />
+    </div>
+  );
+}
