@@ -7,11 +7,15 @@ const NAV_ITEMS = [
   { id: "profile", label: "Hunter Profile", icon: User },
 ];
 
-export default function Sidebar({ activePage, onNavigate, mode, onResetDemo }) {
+export default function Sidebar({ activePage, onNavigate, onBackToLanding, mode, onResetDemo }) {
   return (
     <aside className="w-60 shrink-0 bg-white border-r border-slate-200 flex flex-col justify-between min-h-screen sticky top-0">
       <div>
-        <div className="h-16 px-5 flex items-center gap-2.5 border-b border-slate-200">
+        <button
+          onClick={onBackToLanding}
+          className="w-full h-16 px-5 flex items-center gap-2.5 border-b border-slate-200 hover:bg-slate-50 transition-colors text-left cursor-pointer"
+          title="Back to Landing Page"
+        >
           <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-sm">
             <Sparkles className="w-5 h-5" />
           </div>
@@ -19,7 +23,7 @@ export default function Sidebar({ activePage, onNavigate, mode, onResetDemo }) {
             <div className="font-bold text-slate-900 leading-tight tracking-tight">JobQuest</div>
             <div className="text-[11px] font-medium text-blue-600">Career RPG Tracker</div>
           </div>
-        </div>
+        </button>
 
         <nav className="p-3 space-y-1">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {

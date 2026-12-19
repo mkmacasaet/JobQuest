@@ -6,6 +6,8 @@ frontend/node_modules/
 dist/
 frontend/dist/
 .wrangler/
+.taste-skill/
+frontend/dist/.taste-skill/
 
 # Environment & Secrets (NEVER commit)
 .env

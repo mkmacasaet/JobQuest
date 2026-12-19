@@ -4,6 +4,7 @@ import TopPlayerBar from "./components/TopPlayerBar";
 import PinModal from "./components/PinModal";
 import XpToast from "./components/XpToast";
 import JobModal from "./components/JobModal";
+import Landing from "./pages/Landing";
 import Dashboard from "./pages/Dashboard";
 import Jobs from "./pages/Jobs";
 import Quests from "./pages/Quests";
@@ -18,6 +19,7 @@ import {
 
 export default function App() {
   const [mode, setMode] = useState(getSavedMode);
+  const [showLanding, setShowLanding] = useState(true);
   const [activePage, setActivePage] = useState("dashboard");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -141,6 +143,7 @@ export default function App() {
       const liveData = await api.bootstrap("live");
       setSavedMode("live");
       setMode("live");
+      setShowLanding(false);
       setData(liveData);
       setPinModalOpen(false);
       showToast("Live Mode Unlocked", "Connected to your Google Sheet & Calendar");
@@ -164,6 +167,17 @@ export default function App() {
     showToast("Demo Reset", "Sample data restored");
   };
 
+  const handleEnterDemo = async (customName) => {
+    setSavedMode("demo");
+    setSavedPin("");
+    setMode("demo");
+    if (customName) {
+      const updated = await api.saveProfile("demo", { name: customName });
+      setData((prev) => (prev ? { ...prev, profile: updated } : prev));
+    }
+    setShowLanding(false);
+  };
+
   if (loading || !data) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -172,11 +186,33 @@ export default function App() {
     );
   }
 
+  if (showLanding) {
+    return (
+      <>
+        <Landing
+          onEnterDemo={handleEnterDemo}
+          onOpenPinModal={() => {
+            setPinError("");
+            setPinModalOpen(true);
+          }}
+        />
+        <PinModal
+          isOpen={pinModalOpen}
+          onClose={() => setPinModalOpen(false)}
+          onSubmit={handleUnlockLive}
+          error={pinError}
+          loading={pinLoading}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 flex">
       <Sidebar
         activePage={activePage}
         onNavigate={setActivePage}
+        onBackToLanding={() => setShowLanding(true)}
         mode={mode}
         onResetDemo={handleResetDemo}
       />
