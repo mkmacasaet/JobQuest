@@ -1,19 +1,7 @@
 import { useMemo, useState } from "react";
-import { Plus, ExternalLink, Trash2, ArrowUpRight } from "lucide-react";
+import { Plus, ExternalLink } from "lucide-react";
 import { JOB_STATUSES, STATUS_STYLES } from "../utils/gamification";
 import SearchFilterBar from "../components/SearchFilterBar";
-
-const NEXT_STATUS = {
-  Researching: "Applied",
-  Applied: "HR Screening",
-  "HR Screening": "Assessment / Test",
-  "Assessment / Test": "Hiring Manager Interview",
-  "Hiring Manager Interview": "Technical / Team Interview",
-  "Technical / Team Interview": "Final / Executive Interview",
-  "Final / Executive Interview": "Reference / Background",
-  "Reference / Background": "Offer",
-  Offer: "Accepted",
-};
 
 const FIT_STYLES = {
   High: "bg-emerald-50 text-emerald-700",
@@ -21,7 +9,7 @@ const FIT_STYLES = {
   Low: "bg-slate-100 text-slate-600",
 };
 
-export default function Jobs({ jobs, onAddJob, onSelectJob, onAdvanceJob, onDeleteJob }) {
+export default function Jobs({ jobs, onAddJob, onSelectJob, onAdvanceJob }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
@@ -91,25 +79,22 @@ export default function Jobs({ jobs, onAddJob, onSelectJob, onAdvanceJob, onDele
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
-                <th className="py-3 px-4">Position</th>
-                <th className="py-3 px-4">Company</th>
+                <th className="py-3 px-4">Role &amp; Company</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4">Salary Range</th>
                 <th className="py-3 px-4">Fit</th>
                 <th className="py-3 px-4">XP Progress</th>
-                <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 text-sm">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-500">
+                  <td colSpan={5} className="py-10 text-center text-slate-500">
                     No matching applications found. Click <strong>New Application</strong> to start a quest.
                   </td>
                 </tr>
               ) : (
                 filtered.map((job) => {
-                  const next = NEXT_STATUS[job.status];
                   const xp = Number(job.xpAwarded) || 0;
                   const pct = Math.min(100, Math.max(xp > 0 ? 4 : 0, Math.round((xp / 1000) * 100)));
                   const barColor =
@@ -125,8 +110,8 @@ export default function Jobs({ jobs, onAddJob, onSelectJob, onAdvanceJob, onDele
                       onClick={() => onSelectJob(job)}
                       className="hover:bg-blue-50/40 transition-colors cursor-pointer"
                     >
-                      <td className="py-3.5 px-4 font-semibold text-slate-900">
-                        <div className="flex items-center gap-1.5">
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                           <span>{job.role}</span>
                           {job.jobUrl && (
                             <a
@@ -141,16 +126,23 @@ export default function Jobs({ jobs, onAddJob, onSelectJob, onAdvanceJob, onDele
                             </a>
                           )}
                         </div>
+                        <div className="text-xs text-slate-500 mt-0.5">{job.company}</div>
                       </td>
 
-                      <td className="py-3.5 px-4 text-slate-700 font-medium">{job.company}</td>
-
-                      <td className="py-3.5 px-4">
-                        <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${STATUS_STYLES[job.status]}`}>
-                          {job.status}
-                        </span>
+                      <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
+                        <select
+                          value={job.status}
+                          onChange={(e) => onAdvanceJob(job, e.target.value)}
+                          className={`px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-600 ${STATUS_STYLES[job.status]}`}
+                        >
+                          {JOB_STATUSES.map((s) => (
+                            <option key={s} value={s} className="bg-white text-slate-900">
+                              {s}
+                            </option>
+                          ))}
+                        </select>
                         {job.stageState && (
-                          <div className="text-[11px] text-slate-500 mt-1">{job.stageState}</div>
+                          <div className="text-[11px] text-slate-500 mt-1 pl-1">{job.stageState}</div>
                         )}
                       </td>
 
@@ -178,27 +170,6 @@ export default function Jobs({ jobs, onAddJob, onSelectJob, onAdvanceJob, onDele
                             className={`h-full ${barColor} rounded-full transition-[width] duration-300`}
                             style={{ width: `${pct}%` }}
                           />
-                        </div>
-                      </td>
-
-                      <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1.5">
-                          {next && (
-                            <button
-                              onClick={() => onAdvanceJob(job, next)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 cursor-pointer"
-                              title={`Advance to ${next}`}
-                            >
-                              {next} <ArrowUpRight className="w-3 h-3" />
-                            </button>
-                          )}
-                          <button
-                            onClick={() => onDeleteJob(job.id)}
-                            className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
-                            title="Delete"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
                         </div>
                       </td>
                     </tr>
