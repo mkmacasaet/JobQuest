@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { JOB_SOURCES, JOB_STATUSES, STAGE_STATES, TARGET_TRACKS } from "../utils/gamification";
 
 const EMPTY_FORM = {
@@ -47,12 +47,27 @@ export default function JobModal({ isOpen, initialJob, onClose, onSave }) {
           <h2 className="font-display text-xl font-extrabold text-slate-900">
             {initialJob ? "Edit Application" : "Add New Application"}
           </h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="submit"
+              form="job-modal-form"
+              className="p-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
+              title={initialJob ? "Save Changes" : "Create Application"}
+            >
+              <Check className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+              title="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form id="job-modal-form" onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Company *</label>
@@ -214,21 +229,6 @@ export default function JobModal({ isOpen, initialJob, onClose, onSave }) {
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
-            >
-              {initialJob ? "Save Changes" : "Create Application"}
-            </button>
-          </div>
         </form>
       </div>
     </div>
