@@ -3,10 +3,12 @@ import { Search, Plus, ExternalLink, Pencil, Trash2, ArrowUpRight } from "lucide
 import { JOB_STATUSES, STATUS_STYLES } from "../utils/gamification";
 
 const NEXT_STATUS = {
-  Saved: "Applied",
-  Applied: "Screening",
-  Screening: "Interview",
-  Interview: "Offer",
+  Researching: "Applied",
+  Applied: "Phone Screen",
+  "Phone Screen": "Interview Scheduled",
+  "Interview Scheduled": "Interview Completed",
+  "Interview Completed": "Offer",
+  Offer: "Accepted",
 };
 
 export default function Jobs({ jobs, onAddJob, onEditJob, onAdvanceJob, onDeleteJob }) {

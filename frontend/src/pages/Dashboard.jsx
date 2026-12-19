@@ -5,12 +5,17 @@ export default function Dashboard({ data, onNavigate, onToggleQuest }) {
   const { profile, jobs, quests, achievements } = data;
   const { level, title, currentLevelMinXp, nextLevelMinXp, progressPct } = getLevelProgress(profile.xp);
 
-  const appliedCount = jobs.filter((j) => j.status !== "Saved").length;
-  const interviewCount = jobs.filter((j) => j.status === "Interview" || j.status === "Offer").length;
+  const today = new Date().toISOString().slice(0, 10);
+  const dailyGoal = Number(profile.dailyGoal) || 10;
+  const appliedToday = jobs.filter((j) => j.appliedDate === today).length;
+  const appliedCount = jobs.filter((j) => j.status !== "Researching").length;
+  const interviewCount = jobs.filter((j) =>
+    ["Interview Scheduled", "Interview Completed", "Offer", "Accepted"].includes(j.status)
+  ).length;
   const completedQuests = quests.filter((q) => q.completed).length;
 
   const upcomingInterviews = jobs
-    .filter((j) => j.interviewDate && (j.status === "Interview" || j.status === "Screening"))
+    .filter((j) => j.interviewDate && ["Phone Screen", "Interview Scheduled"].includes(j.status))
     .sort((a, b) => a.interviewDate.localeCompare(b.interviewDate));
 
   const activeQuests = quests.filter((q) => !q.completed).slice(0, 4);
@@ -51,9 +56,9 @@ export default function Dashboard({ data, onNavigate, onToggleQuest }) {
 
       {/* Editorial Metric Strip (no icon boxes) */}
       <div className="bg-white rounded-xl p-6 grid grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatBlock label="Applications Sent" value={appliedCount} detail={`${jobs.length} total tracked`} />
-        <StatBlock label="Interviews Active" value={interviewCount} detail="Synced to Calendar" />
-        <StatBlock label="Quests Completed" value={`${completedQuests}/${quests.length}`} detail="Daily and Boss goals" />
+        <StatBlock label="Applied Today" value={`${appliedToday}/${dailyGoal}`} detail={`${Math.max(0, dailyGoal - appliedToday)} left for daily goal`} />
+        <StatBlock label="Total Applied" value={appliedCount} detail={`${jobs.length} total logged`} />
+        <StatBlock label="Interviews Active" value={interviewCount} detail={`${completedQuests}/${quests.length} quests done`} />
         <StatBlock label="Active Streak" value={`${profile.streak}d`} detail={`${profile.combo}x Combo • ${achievements.length} Badges`} />
       </div>
 

@@ -16,6 +16,7 @@ frontend/dist/.taste-skill/
 .dev.vars
 frontend/.dev.vars
 gas-backend/.clasp.json
+migration-output/
 
 # IDE & OS
 .vscode/

@@ -1,8 +1,9 @@
-import { LayoutDashboard, Briefcase, CheckSquare, User, RotateCcw } from "lucide-react";
+import { LayoutDashboard, Briefcase, Inbox, CheckSquare, User, RotateCcw } from "lucide-react";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { id: "jobs", label: "Job Listing", icon: Briefcase },
+  { id: "jobs", label: "Applications", icon: Briefcase },
+  { id: "leads", label: "Job Leads", icon: Inbox },
   { id: "quests", label: "Quest Board", icon: CheckSquare },
   { id: "profile", label: "Hunter Profile", icon: User },
 ];

@@ -7,6 +7,7 @@ import JobModal from "./components/JobModal";
 import Landing from "./pages/Landing";
 import Dashboard from "./pages/Dashboard";
 import Jobs from "./pages/Jobs";
+import Leads from "./pages/Leads";
 import Quests from "./pages/Quests";
 import Profile from "./pages/Profile";
 import {
@@ -107,6 +108,26 @@ export default function App() {
   const handleDeleteJob = async (id) => {
     await api.deleteJob(mode, id);
     setData((prev) => ({ ...prev, jobs: prev.jobs.filter((j) => j.id !== id) }));
+  };
+
+  const handlePromoteLead = async (id) => {
+    const res = await api.promoteLead(mode, id);
+    setData((prev) => ({
+      ...prev,
+      profile: res.profile,
+      jobs: [res.job, ...prev.jobs],
+      leads: (prev.leads || []).map((l) => (l.id === id ? res.lead : l)),
+      achievements: res.unlockedBadges?.length ? [...prev.achievements, ...res.unlockedBadges] : prev.achievements,
+    }));
+    handleRewardFeedback(res, `${res.job.company} moved to Applications`);
+  };
+
+  const handleSkipLead = async (id) => {
+    const res = await api.skipLead(mode, id);
+    setData((prev) => ({
+      ...prev,
+      leads: (prev.leads || []).map((l) => (l.id === id ? res.lead : l)),
+    }));
   };
 
   const handleCreateQuest = async (payload) => {
@@ -249,6 +270,13 @@ export default function App() {
               }}
               onAdvanceJob={handleAdvanceJob}
               onDeleteJob={handleDeleteJob}
+            />
+          )}
+          {activePage === "leads" && (
+            <Leads
+              leads={data.leads || []}
+              onPromoteLead={handlePromoteLead}
+              onSkipLead={handleSkipLead}
             />
           )}
           {activePage === "quests" && (

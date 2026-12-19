@@ -1,20 +1,54 @@
 export const JOB_STATUSES = [
-  "Saved",
+  "Researching",
   "Applied",
-  "Screening",
-  "Interview",
+  "Phone Screen",
+  "Interview Scheduled",
+  "Interview Completed",
   "Offer",
+  "Accepted",
   "Rejected",
+  "Withdrawn",
+  "Ghosted (No Response)",
 ];
 
 export const STAGE_BASE_XP = {
-  Saved: 10,
+  Researching: 10,
   Applied: 50,
-  Screening: 75,
-  Interview: 150,
+  "Phone Screen": 75,
+  "Interview Scheduled": 150,
+  "Interview Completed": 175,
   Offer: 500,
+  Accepted: 1000,
   Rejected: 0,
+  Withdrawn: 0,
+  "Ghosted (No Response)": 0,
 };
+
+export const TARGET_TRACKS = [
+  "Ops / Coordinator",
+  "LMS / L&D / EdTech",
+  "Customer Success / Admin",
+  "Helpdesk / IT Support",
+  "Digital Marketing / Social",
+  "Email / Marketing Automation",
+  "Media / Creative",
+  "General / Other",
+];
+
+export const JOB_SOURCES = [
+  "LinkedIn",
+  "JobStreet",
+  "Indeed",
+  "Kalibrr",
+  "OnlineJobs.ph",
+  "Bossjob",
+  "Himalayas",
+  "Upwork",
+  "Company Website",
+  "Referral",
+  "Facebook Group",
+  "Other",
+];
 
 export const BADGE_CATALOG = [
   { key: "first_blood", title: "First Blood", description: "Submit your 1st job application", icon: "Sword" },
@@ -26,12 +60,16 @@ export const BADGE_CATALOG = [
 ];
 
 export const STATUS_STYLES = {
-  Saved: "bg-slate-100 text-slate-700 border border-slate-200",
-  Applied: "bg-blue-50 text-blue-700 border border-blue-200",
-  Screening: "bg-sky-50 text-sky-700 border border-sky-200",
-  Interview: "bg-amber-50 text-amber-700 border border-amber-200",
-  Offer: "bg-emerald-50 text-emerald-700 border border-emerald-200",
-  Rejected: "bg-red-50 text-red-700 border border-red-200",
+  Researching: "bg-slate-100 text-slate-700",
+  Applied: "bg-blue-50 text-blue-700",
+  "Phone Screen": "bg-sky-50 text-sky-700",
+  "Interview Scheduled": "bg-amber-50 text-amber-800",
+  "Interview Completed": "bg-amber-100 text-amber-900",
+  Offer: "bg-emerald-50 text-emerald-700",
+  Accepted: "bg-emerald-600 text-white",
+  Rejected: "bg-red-50 text-red-700",
+  Withdrawn: "bg-slate-100 text-slate-500",
+  "Ghosted (No Response)": "bg-slate-100 text-slate-500",
 };
 
 export function getLevelProgress(xp = 0) {

@@ -8,15 +8,23 @@
 
 const SHEET_TABS = {
   PROFILE: "Profile",
-  JOBS: "Jobs",
+  JOBS: "Applications",
+  LEADS: "Leads",
   QUESTS: "Quests",
   ACHIEVEMENTS: "Achievements",
 };
 
 const JOB_HEADERS = [
-  "id", "company", "role", "status", "salaryRange", "jobUrl",
-  "location", "appliedDate", "interviewDate", "calendarEventId",
-  "notes", "xpAwarded", "createdAt", "updatedAt"
+  "id", "company", "role", "status", "dateFound", "appliedDate",
+  "targetTrack", "resumeVersion", "source", "location", "salaryRange",
+  "jobUrl", "contact", "nextFollowUpDate", "interviewDate", "notes",
+  "fit", "followUpEventId", "calendarEventId", "xpAwarded", "createdAt", "updatedAt"
+];
+
+const LEAD_HEADERS = [
+  "id", "feed", "dateFound", "postedDate", "area", "company", "role",
+  "category", "location", "level", "source", "matchPct", "pick",
+  "matchingDuties", "gaps", "summary", "jobUrl", "status", "notes"
 ];
 
 const QUEST_HEADERS = [
@@ -29,12 +37,16 @@ const ACHIEVEMENT_HEADERS = [
 ];
 
 const STAGE_BASE_XP = {
-  Saved: 10,
+  Researching: 10,
   Applied: 50,
-  Screening: 75,
-  Interview: 150,
+  "Phone Screen": 75,
+  "Interview Scheduled": 150,
+  "Interview Completed": 175,
   Offer: 500,
+  Accepted: 1000,
   Rejected: 0,
+  Withdrawn: 0,
+  "Ghosted (No Response)": 0,
 };
 
 const BADGE_CATALOG = {
@@ -85,6 +97,10 @@ function doPost(e) {
         return jsonResponse_({ ok: true, data: updateJob_(payload) });
       case "deleteJob":
         return jsonResponse_({ ok: true, data: deleteJob_(payload.id) });
+      case "promoteLead":
+        return jsonResponse_({ ok: true, data: promoteLead_(payload.id) });
+      case "skipLead":
+        return jsonResponse_({ ok: true, data: skipLead_(payload.id) });
       case "createQuest":
         return jsonResponse_({ ok: true, data: createQuest_(payload) });
       case "updateQuest":
@@ -94,7 +110,7 @@ function doPost(e) {
       case "deleteQuest":
         return jsonResponse_({ ok: true, data: deleteQuest_(payload.id) });
       case "n8nAddJob":
-        return jsonResponse_({ ok: true, data: handleN8nIncomingJob_(body) });
+        return jsonResponse_({ ok: true, data: handleN8nIncomingLead_(body) });
       default:
         throw new Error("Unsupported POST action: " + action);
     }
@@ -107,9 +123,6 @@ function doPost(e) {
 // Database Setup & Bootstrap
 // ---------------------------------------------------------------------------
 
-/**
- * Run manually once or automatically on first API call to initialize all 4 tabs.
- */
 function setupDatabase() {
   ensureSheetsExist_();
 }
@@ -121,22 +134,24 @@ function ensureSheetsExist_() {
     const profileSheet = ss.insertSheet(SHEET_TABS.PROFILE);
     profileSheet.appendRow(["key", "value"]);
     const defaults = [
-      ["name", "Player One"],
+      ["name", "Marc Kim Macasaet"],
       ["title", "Novice Scout"],
       ["xp", 0],
       ["level", 1],
       ["streak", 0],
       ["combo", 1.0],
+      ["dailyGoal", 10],
       ["lastActiveDate", ""],
-      ["targetRoles", "Software Engineer, Automation Specialist"],
+      ["targetRoles", "Ops / Coordinator, LMS / L&D / EdTech, Customer Success / Admin"],
       ["resumeUrl", ""],
-      ["portfolioUrl", ""],
-      ["bio", "Leveling up my career one quest at a time."],
+      ["portfolioUrl", "https://github.com/mkmacasaet"],
+      ["bio", "Turning the job hunt into daily XP quests."],
     ];
     profileSheet.getRange(2, 1, defaults.length, 2).setValues(defaults);
   }
 
   ensureTab_(ss, SHEET_TABS.JOBS, JOB_HEADERS);
+  ensureTab_(ss, SHEET_TABS.LEADS, LEAD_HEADERS);
   ensureTab_(ss, SHEET_TABS.QUESTS, QUEST_HEADERS);
   ensureTab_(ss, SHEET_TABS.ACHIEVEMENTS, ACHIEVEMENT_HEADERS);
 }
@@ -154,6 +169,7 @@ function getBootstrapData_() {
   return {
     profile: getProfile_(),
     jobs: readTable_(SHEET_TABS.JOBS, JOB_HEADERS),
+    leads: readTable_(SHEET_TABS.LEADS, LEAD_HEADERS),
     quests: readTable_(SHEET_TABS.QUESTS, QUEST_HEADERS),
     achievements: readTable_(SHEET_TABS.ACHIEVEMENTS, ACHIEVEMENT_HEADERS),
   };
@@ -170,15 +186,19 @@ function getProfile_() {
   for (let i = 1; i < rows.length; i++) {
     const key = String(rows[i][0]);
     let val = rows[i][1];
-    if (key === "xp" || key === "level" || key === "streak") val = Number(val) || 0;
+    if (key === "xp" || key === "level" || key === "streak" || key === "dailyGoal") val = Number(val) || 0;
     if (key === "combo") val = Number(val) || 1.0;
     profile[key] = val;
   }
+  if (!profile.dailyGoal) profile.dailyGoal = 10;
   return profile;
 }
 
 function saveProfile_(updates) {
-  const allowed = ["name", "targetRoles", "resumeUrl", "portfolioUrl", "bio", "xp", "level", "streak", "combo", "title", "lastActiveDate"];
+  const allowed = [
+    "name", "targetRoles", "resumeUrl", "portfolioUrl", "bio",
+    "xp", "level", "streak", "combo", "dailyGoal", "title", "lastActiveDate"
+  ];
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_TABS.PROFILE);
   const rows = sheet.getDataRange().getValues();
   const rowMap = {};
@@ -199,12 +219,13 @@ function saveProfile_(updates) {
 }
 
 // ---------------------------------------------------------------------------
-// Jobs CRUD + Calendar Sync
+// Applications (Jobs) CRUD + Calendar Sync
 // ---------------------------------------------------------------------------
 
 function createJob_(payload) {
   const now = new Date().toISOString();
-  const status = payload.status || "Saved";
+  const today = todayIso_();
+  const status = payload.status || "Researching";
   const baseXp = STAGE_BASE_XP[status] || 0;
 
   let profile = getProfile_();
@@ -215,31 +236,42 @@ function createJob_(payload) {
     xpGained = progress.xpGained;
   }
 
+  const appliedDate = payload.appliedDate || (status === "Applied" ? today : "");
+  const nextFollowUpDate = payload.nextFollowUpDate || (status === "Applied" ? addDaysIso_(7) : "");
+
   const job = {
     id: Utilities.getUuid(),
     company: payload.company || "",
     role: payload.role || "",
     status: status,
+    dateFound: payload.dateFound || today,
+    appliedDate: appliedDate,
+    targetTrack: payload.targetTrack || "",
+    resumeVersion: payload.resumeVersion || "",
+    source: payload.source || "",
+    location: payload.location || "",
     salaryRange: payload.salaryRange || "",
     jobUrl: payload.jobUrl || "",
-    location: payload.location || "",
-    appliedDate: payload.appliedDate || (status === "Applied" ? todayIso_() : ""),
+    contact: payload.contact || "",
+    nextFollowUpDate: nextFollowUpDate,
     interviewDate: payload.interviewDate || "",
-    calendarEventId: "",
     notes: payload.notes || "",
+    fit: payload.fit || "",
+    followUpEventId: "",
+    calendarEventId: "",
     xpAwarded: baseXp,
     createdAt: now,
     updatedAt: now,
   };
 
-  if (job.status === "Interview" && job.interviewDate) {
+  if ((job.status === "Interview Scheduled" || job.status === "Phone Screen") && job.interviewDate) {
     job.calendarEventId = syncInterviewCalendarEvent_(job);
   }
 
   appendRowObj_(SHEET_TABS.JOBS, JOB_HEADERS, job);
 
   const unlocked = evaluateBadges_(profile);
-  if (status === "Applied" || status === "Interview" || status === "Offer") {
+  if (status !== "Researching") {
     notifyN8n_("job_updated", { job: job, xpGained: xpGained, level: profile.level });
   }
 
@@ -250,7 +282,7 @@ function updateJob_(payload) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_TABS.JOBS);
   const rows = readTable_(SHEET_TABS.JOBS, JOB_HEADERS);
   const idx = rows.findIndex((r) => r.id === payload.id);
-  if (idx === -1) throw new Error("Job not found: " + payload.id);
+  if (idx === -1) throw new Error("Application not found: " + payload.id);
 
   const existing = rows[idx];
   const newStatus = payload.status || existing.status;
@@ -274,8 +306,11 @@ function updateJob_(payload) {
 
   if (updated.status === "Applied" && !updated.appliedDate) {
     updated.appliedDate = todayIso_();
+    if (!updated.nextFollowUpDate) {
+      updated.nextFollowUpDate = addDaysIso_(7);
+    }
   }
-  if (updated.status === "Interview" && updated.interviewDate) {
+  if ((updated.status === "Interview Scheduled" || updated.status === "Phone Screen") && updated.interviewDate) {
     updated.calendarEventId = syncInterviewCalendarEvent_(updated);
   }
 
@@ -302,7 +337,7 @@ function syncInterviewCalendarEvent_(job) {
     const title = "Interview: " + job.role + " @ " + job.company;
     const desc = "JobQuest Interview\nURL: " + (job.jobUrl || "N/A") + "\nNotes: " + (job.notes || "");
 
-    if (job.calendarEventId) {
+    if (job.calendarEventId && String(job.calendarEventId).indexOf("|") === -1) {
       const existing = cal.getEventById(job.calendarEventId);
       if (existing) {
         existing.setTitle(title);
@@ -317,6 +352,47 @@ function syncInterviewCalendarEvent_(job) {
   } catch (err) {
     return job.calendarEventId || "";
   }
+}
+
+// ---------------------------------------------------------------------------
+// Leads (Merged Remote Leads + Metro Manila Openings)
+// ---------------------------------------------------------------------------
+
+function promoteLead_(id) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_TABS.LEADS);
+  const rows = readTable_(SHEET_TABS.LEADS, LEAD_HEADERS);
+  const idx = rows.findIndex((r) => r.id === id);
+  if (idx === -1) throw new Error("Lead not found: " + id);
+
+  const lead = rows[idx];
+  const created = createJob_({
+    company: lead.company,
+    role: lead.role,
+    status: "Researching",
+    dateFound: lead.dateFound || todayIso_(),
+    targetTrack: lead.category || "",
+    source: lead.source || lead.feed,
+    location: lead.location || lead.area || "",
+    jobUrl: lead.jobUrl || "",
+    notes: [lead.summary, lead.matchingDuties, lead.notes].filter(Boolean).join("\n"),
+    fit: lead.pick === "Top pick" ? "High" : "",
+  });
+
+  const updatedLead = Object.assign({}, lead, { status: "Promoted" });
+  updateRowObj_(sheet, idx + 2, LEAD_HEADERS, updatedLead);
+
+  return Object.assign({}, created, { lead: updatedLead });
+}
+
+function skipLead_(id) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_TABS.LEADS);
+  const rows = readTable_(SHEET_TABS.LEADS, LEAD_HEADERS);
+  const idx = rows.findIndex((r) => r.id === id);
+  if (idx === -1) throw new Error("Lead not found: " + id);
+
+  const updatedLead = Object.assign({}, rows[idx], { status: "Skipped" });
+  updateRowObj_(sheet, idx + 2, LEAD_HEADERS, updatedLead);
+  return { lead: updatedLead };
 }
 
 // ---------------------------------------------------------------------------
@@ -434,9 +510,11 @@ function evaluateBadges_(profile) {
   const existingBadges = readTable_(SHEET_TABS.ACHIEVEMENTS, ACHIEVEMENT_HEADERS);
   const unlockedKeys = new Set(existingBadges.map((b) => b.key));
 
-  const appliedCount = jobs.filter((j) => j.status !== "Saved").length;
-  const hasInterview = jobs.some((j) => j.status === "Interview" || j.status === "Offer");
-  const hasOffer = jobs.some((j) => j.status === "Offer");
+  const appliedCount = jobs.filter((j) => j.status !== "Researching").length;
+  const hasInterview = jobs.some((j) =>
+    ["Interview Scheduled", "Interview Completed", "Offer", "Accepted"].indexOf(j.status) !== -1
+  );
+  const hasOffer = jobs.some((j) => j.status === "Offer" || j.status === "Accepted");
   const hasBossDone = quests.some((q) => q.category === "boss" && (q.completed === true || q.completed === "TRUE"));
 
   const checks = [
@@ -483,17 +561,39 @@ function notifyN8n_(eventName, data) {
       muteHttpExceptions: true,
     });
   } catch (err) {
-    // Non-blocking: never fail user CRUD if n8n is unreachable
+    // Non-blocking
   }
 }
 
-function handleN8nIncomingJob_(body) {
+function handleN8nIncomingLead_(body) {
   const expectedKey = PropertiesService.getScriptProperties().getProperty("N8N_API_KEY");
   if (!expectedKey || body.apiKey !== expectedKey) {
     throw new Error("Unauthorized n8n webhook call");
   }
-  const payload = Object.assign({}, body.payload || {}, { status: "Saved" });
-  return createJob_(payload);
+  const p = body.payload || {};
+  const lead = {
+    id: Utilities.getUuid(),
+    feed: p.feed || "Remote",
+    dateFound: todayIso_(),
+    postedDate: p.postedDate || todayIso_(),
+    area: p.area || "Remote",
+    company: p.company || "",
+    role: p.role || "",
+    category: p.category || p.targetTrack || "",
+    location: p.location || "Remote",
+    level: p.level || "",
+    source: p.source || "n8n",
+    matchPct: p.matchPct || "",
+    pick: p.pick || "",
+    matchingDuties: p.matchingDuties || "",
+    gaps: p.gaps || "",
+    summary: p.summary || "",
+    jobUrl: p.jobUrl || "",
+    status: "To review",
+    notes: p.notes || "Pushed from n8n",
+  };
+  appendRowObj_(SHEET_TABS.LEADS, LEAD_HEADERS, lead);
+  return { lead: lead };
 }
 
 // ---------------------------------------------------------------------------
@@ -507,7 +607,11 @@ function readTable_(tabName, headers) {
   for (let i = 1; i < values.length; i++) {
     const obj = {};
     headers.forEach((h, colIdx) => {
-      obj[h] = values[i][colIdx];
+      let val = values[i][colIdx];
+      if (val instanceof Date) {
+        val = Utilities.formatDate(val, Session.getScriptTimeZone(), "yyyy-MM-dd");
+      }
+      obj[h] = val;
     });
     rows.push(obj);
   }
@@ -538,7 +642,11 @@ function todayIso_() {
 }
 
 function yesterdayIso_() {
-  const d = new Date(Date.now() - 86400000);
+  return addDaysIso_(-1);
+}
+
+function addDaysIso_(days) {
+  const d = new Date(Date.now() + days * 86400000);
   return Utilities.formatDate(d, Session.getScriptTimeZone(), "yyyy-MM-dd");
 }
 
