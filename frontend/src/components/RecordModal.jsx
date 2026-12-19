@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, ExternalLink, Pencil, RotateCcw, Trash2, X } from "lucide-react";
+import { ExternalLink, Pencil, Trash2, X } from "lucide-react";
 import { INTERVIEW_STAGES, JOB_SOURCES, JOB_STATUSES, STAGE_STATES, STATUS_STYLES, TARGET_TRACKS } from "../utils/gamification";
 
 const SCHEMAS = {
@@ -207,57 +207,21 @@ export default function RecordModal({
             <h2 className="font-display text-xl font-extrabold text-slate-900 truncate">{title}</h2>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {!isEditing ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setIsEditing(true)}
-                  className="p-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
-                  title="Edit"
-                >
-                  <Pencil className="w-4 h-4" />
-                </button>
-                {(type === "application" || type === "quest") && onDelete && (
-                  <button
-                    type="button"
-                    onClick={() => onDelete(type, data.id)}
-                    className="p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                    title="Delete"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </>
-            ) : (
-              <>
-                <button
-                  type="submit"
-                  form="record-modal-form"
-                  disabled={saving}
-                  className="p-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors cursor-pointer"
-                  title={saving ? "Saving..." : "Save Changes"}
-                >
-                  <Check className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDraft({ ...data });
-                    setIsEditing(false);
-                  }}
-                  className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                  title="Cancel Edit"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-              </>
+          <div className="flex items-center gap-2 shrink-0">
+            {!isEditing && (
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Edit
+              </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
-              title="Close"
+              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -279,61 +243,97 @@ export default function RecordModal({
           ))}
         </form>
 
-        {/* Workflow Actions Footer (non-CRUD) */}
-        {!isEditing &&
-          ((type === "application" &&
-            (INTERVIEW_STAGES.includes(data.status) || data.status === "Assessment / Test") &&
-            data.stageState !== "Completed (Waiting)") ||
-            (type === "lead" && data.status === "To review") ||
-            type === "quest") && (
-            <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
-              {type === "application" &&
-                (INTERVIEW_STAGES.includes(data.status) || data.status === "Assessment / Test") &&
-                data.stageState !== "Completed (Waiting)" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const followUp = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
-                      onSave("application", {
-                        ...data,
-                        stageState: "Completed (Waiting)",
-                        nextFollowUpDate: data.nextFollowUpDate || followUp,
-                      });
-                    }}
-                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
-                  >
-                    Round Done (Waiting)
-                  </button>
-                )}
-              {type === "lead" && data.status === "To review" && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => onSkipLead(data.id)}
-                    className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer"
-                  >
-                    Skip
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onPromoteLead(data.id)}
-                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
-                  >
-                    Promote (+10 XP)
-                  </button>
-                </>
-              )}
-              {type === "quest" && (
+        {/* Footer */}
+        <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+          {isEditing ? (
+            <>
+              <div />
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => onToggleQuest(data.id)}
-                  className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+                  onClick={() => {
+                    setDraft({ ...data });
+                    setIsEditing(false);
+                  }}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-200 cursor-pointer"
                 >
-                  {data.completed ? "Mark Incomplete" : "Mark Complete"}
+                  Cancel
                 </button>
-              )}
-            </div>
+                <button
+                  type="submit"
+                  form="record-modal-form"
+                  disabled={saving}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+                >
+                  {saving ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                {(type === "application" || type === "quest") && onDelete && (
+                  <button
+                    type="button"
+                    onClick={() => onDelete(type, data.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {type === "application" &&
+                  (INTERVIEW_STAGES.includes(data.status) || data.status === "Assessment / Test") &&
+                  data.stageState !== "Completed (Waiting)" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const followUp = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+                        onSave("application", {
+                          ...data,
+                          stageState: "Completed (Waiting)",
+                          nextFollowUpDate: data.nextFollowUpDate || followUp,
+                        });
+                      }}
+                      className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+                    >
+                      Round Done (Waiting)
+                    </button>
+                  )}
+                {type === "lead" && data.status === "To review" && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onSkipLead(data.id)}
+                      className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300 cursor-pointer"
+                    >
+                      Skip
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onPromoteLead(data.id)}
+                      className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+                    >
+                      Promote (+10 XP)
+                    </button>
+                  </>
+                )}
+                {type === "quest" && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleQuest(data.id)}
+                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+                  >
+                    {data.completed ? "Mark Incomplete" : "Mark Complete"}
+                  </button>
+                )}
+              </div>
+            </>
           )}
+        </div>
       </div>
     </div>
   );
