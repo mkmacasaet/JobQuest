@@ -11,7 +11,7 @@ const NEXT_STATUS = {
   Offer: "Accepted",
 };
 
-export default function Jobs({ jobs, onAddJob, onEditJob, onAdvanceJob, onDeleteJob }) {
+export default function Jobs({ jobs, onAddJob, onSelectJob, onEditJob, onAdvanceJob, onDeleteJob }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
@@ -97,7 +97,11 @@ export default function Jobs({ jobs, onAddJob, onEditJob, onAdvanceJob, onDelete
                 filtered.map((job) => {
                   const next = NEXT_STATUS[job.status];
                   return (
-                    <tr key={job.id} className="hover:bg-blue-50/40 transition-colors">
+                    <tr
+                      key={job.id}
+                      onClick={() => onSelectJob(job)}
+                      className="hover:bg-blue-50/40 transition-colors cursor-pointer"
+                    >
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                           {job.company}
@@ -106,6 +110,7 @@ export default function Jobs({ jobs, onAddJob, onEditJob, onAdvanceJob, onDelete
                               href={job.jobUrl}
                               target="_blank"
                               rel="noreferrer"
+                              onClick={(e) => e.stopPropagation()}
                               className="text-blue-600 hover:text-blue-700"
                               title="Open Job Posting"
                             >
@@ -127,7 +132,7 @@ export default function Jobs({ jobs, onAddJob, onEditJob, onAdvanceJob, onDelete
                       <td className="py-3.5 px-4 text-xs font-bold text-blue-600 tabular-nums">
                         +{job.xpAwarded || 0} XP
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
                           {next && (
                             <button

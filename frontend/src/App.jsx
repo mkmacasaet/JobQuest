@@ -4,6 +4,7 @@ import TopPlayerBar from "./components/TopPlayerBar";
 import PinModal from "./components/PinModal";
 import XpToast from "./components/XpToast";
 import JobModal from "./components/JobModal";
+import RecordModal from "./components/RecordModal";
 import Landing from "./pages/Landing";
 import Dashboard from "./pages/Dashboard";
 import Jobs from "./pages/Jobs";
@@ -32,6 +33,7 @@ export default function App() {
 
   const [jobModalOpen, setJobModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState(null);
+  const [selectedRecord, setSelectedRecord] = useState(null);
 
   const showToast = useCallback((title, subtitle = "", badge = false) => {
     setToast({ title, subtitle, badge });
@@ -156,6 +158,45 @@ export default function App() {
     setData((prev) => ({ ...prev, profile: updated }));
   };
 
+  const handleSaveRecord = async (type, draft) => {
+    if (type === "application") {
+      const res = await api.updateJob(mode, draft);
+      setData((prev) => ({
+        ...prev,
+        profile: res.profile,
+        jobs: prev.jobs.map((j) => (j.id === res.job.id ? res.job : j)),
+        achievements: res.unlockedBadges?.length ? [...prev.achievements, ...res.unlockedBadges] : prev.achievements,
+      }));
+      setSelectedRecord({ type: "application", data: res.job });
+      handleRewardFeedback(res, `${res.job.company} updated`);
+    } else if (type === "lead") {
+      const res = await api.updateLead(mode, draft);
+      setData((prev) => ({
+        ...prev,
+        leads: (prev.leads || []).map((l) => (l.id === res.lead.id ? res.lead : l)),
+      }));
+      setSelectedRecord({ type: "lead", data: res.lead });
+      showToast("Lead Updated", `${res.lead.role}`);
+    } else if (type === "quest") {
+      const res = await api.updateQuest(mode, draft);
+      setData((prev) => ({
+        ...prev,
+        quests: prev.quests.map((q) => (q.id === res.quest.id ? res.quest : q)),
+      }));
+      setSelectedRecord({ type: "quest", data: res.quest });
+      showToast("Quest Updated", res.quest.title);
+    }
+  };
+
+  const handleDeleteRecord = async (type, id) => {
+    if (type === "application") {
+      await handleDeleteJob(id);
+    } else if (type === "quest") {
+      await handleDeleteQuest(id);
+    }
+    setSelectedRecord(null);
+  };
+
   const handleUnlockLive = async (pin) => {
     setPinLoading(true);
     setPinError("");
@@ -264,6 +305,7 @@ export default function App() {
                 setEditingJob(null);
                 setJobModalOpen(true);
               }}
+              onSelectJob={(job) => setSelectedRecord({ type: "application", data: job })}
               onEditJob={(job) => {
                 setEditingJob(job);
                 setJobModalOpen(true);
@@ -275,6 +317,7 @@ export default function App() {
           {activePage === "leads" && (
             <Leads
               leads={data.leads || []}
+              onSelectLead={(lead) => setSelectedRecord({ type: "lead", data: lead })}
               onPromoteLead={handlePromoteLead}
               onSkipLead={handleSkipLead}
             />
@@ -282,6 +325,7 @@ export default function App() {
           {activePage === "quests" && (
             <Quests
               quests={data.quests}
+              onSelectQuest={(quest) => setSelectedRecord({ type: "quest", data: quest })}
               onCreateQuest={handleCreateQuest}
               onToggleQuest={handleToggleQuest}
               onDeleteQuest={handleDeleteQuest}
@@ -296,6 +340,25 @@ export default function App() {
           )}
         </main>
       </div>
+
+      <RecordModal
+        record={selectedRecord}
+        onClose={() => setSelectedRecord(null)}
+        onSave={handleSaveRecord}
+        onDelete={handleDeleteRecord}
+        onPromoteLead={async (id) => {
+          await handlePromoteLead(id);
+          setSelectedRecord(null);
+        }}
+        onSkipLead={async (id) => {
+          await handleSkipLead(id);
+          setSelectedRecord(null);
+        }}
+        onToggleQuest={async (id) => {
+          await handleToggleQuest(id);
+          setSelectedRecord(null);
+        }}
+      />
 
       <JobModal
         isOpen={jobModalOpen}

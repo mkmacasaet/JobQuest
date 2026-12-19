@@ -7,7 +7,7 @@ const CATEGORIES = [
   { id: "todo", label: "General To-Dos", xp: 25, surface: "bg-white", countTone: "bg-slate-100 text-slate-700" },
 ];
 
-export default function Quests({ quests, onCreateQuest, onToggleQuest, onDeleteQuest }) {
+export default function Quests({ quests, onSelectQuest, onCreateQuest, onToggleQuest, onDeleteQuest }) {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("daily");
 
@@ -77,7 +77,8 @@ export default function Quests({ quests, onCreateQuest, onToggleQuest, onDeleteQ
                   {items.map((q) => (
                     <div
                       key={q.id}
-                      className={`p-3.5 rounded-lg transition-colors flex items-start justify-between gap-2.5 ${
+                      onClick={() => onSelectQuest(q)}
+                      className={`p-3.5 rounded-lg transition-colors flex items-start justify-between gap-2.5 cursor-pointer ${
                         q.completed
                           ? "bg-slate-100/70 opacity-70"
                           : id === "boss"
@@ -85,19 +86,21 @@ export default function Quests({ quests, onCreateQuest, onToggleQuest, onDeleteQ
                           : "bg-slate-50 hover:bg-blue-50"
                       }`}
                     >
-                      <button
-                        onClick={() => onToggleQuest(q.id)}
-                        className="flex items-start gap-2.5 text-left flex-1 min-w-0 cursor-pointer"
-                      >
-                        <span
-                          className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
+                      <div className="flex items-start gap-2.5 text-left flex-1 min-w-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleQuest(q.id);
+                          }}
+                          className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center shrink-0 border cursor-pointer ${
                             q.completed
                               ? "bg-emerald-500 border-emerald-500 text-white"
                               : "border-blue-500 bg-white"
                           }`}
                         >
                           {q.completed && <Check className="w-3 h-3" />}
-                        </span>
+                        </button>
                         <div className="min-w-0">
                           <div className={`text-sm font-medium ${q.completed ? "line-through text-slate-400" : "text-slate-900"}`}>
                             {q.title}
@@ -106,10 +109,13 @@ export default function Quests({ quests, onCreateQuest, onToggleQuest, onDeleteQ
                             +{q.xpReward} XP
                           </div>
                         </div>
-                      </button>
+                      </div>
 
                       <button
-                        onClick={() => onDeleteQuest(q.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteQuest(q.id);
+                        }}
                         className="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
                         title="Delete Quest"
                       >

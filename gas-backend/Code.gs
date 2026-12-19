@@ -99,6 +99,8 @@ function doPost(e) {
         return jsonResponse_({ ok: true, data: deleteJob_(payload.id) });
       case "promoteLead":
         return jsonResponse_({ ok: true, data: promoteLead_(payload.id) });
+      case "updateLead":
+        return jsonResponse_({ ok: true, data: updateLead_(payload) });
       case "skipLead":
         return jsonResponse_({ ok: true, data: skipLead_(payload.id) });
       case "createQuest":
@@ -391,6 +393,17 @@ function skipLead_(id) {
   if (idx === -1) throw new Error("Lead not found: " + id);
 
   const updatedLead = Object.assign({}, rows[idx], { status: "Skipped" });
+  updateRowObj_(sheet, idx + 2, LEAD_HEADERS, updatedLead);
+  return { lead: updatedLead };
+}
+
+function updateLead_(payload) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_TABS.LEADS);
+  const rows = readTable_(SHEET_TABS.LEADS, LEAD_HEADERS);
+  const idx = rows.findIndex((r) => r.id === payload.id);
+  if (idx === -1) throw new Error("Lead not found: " + payload.id);
+
+  const updatedLead = Object.assign({}, rows[idx], payload);
   updateRowObj_(sheet, idx + 2, LEAD_HEADERS, updatedLead);
   return { lead: updatedLead };
 }

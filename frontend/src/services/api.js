@@ -259,6 +259,18 @@ export const api = {
     return callLiveApi("POST", "skipLead", { id });
   },
 
+  async updateLead(mode, payload) {
+    if (mode === "demo") {
+      const store = loadDemoStore();
+      const idx = store.leads.findIndex((l) => l.id === payload.id);
+      if (idx === -1) throw new Error("Lead not found");
+      store.leads[idx] = { ...store.leads[idx], ...payload };
+      saveDemoStore(store);
+      return { lead: store.leads[idx] };
+    }
+    return callLiveApi("POST", "updateLead", payload);
+  },
+
   async createQuest(mode, payload) {
     if (mode === "demo") {
       const store = loadDemoStore();
@@ -278,6 +290,18 @@ export const api = {
       return { quest };
     }
     return callLiveApi("POST", "createQuest", payload);
+  },
+
+  async updateQuest(mode, payload) {
+    if (mode === "demo") {
+      const store = loadDemoStore();
+      const idx = store.quests.findIndex((q) => q.id === payload.id);
+      if (idx === -1) throw new Error("Quest not found");
+      store.quests[idx] = { ...store.quests[idx], ...payload };
+      saveDemoStore(store);
+      return { quest: store.quests[idx] };
+    }
+    return callLiveApi("POST", "updateQuest", payload);
   },
 
   async toggleQuest(mode, id) {

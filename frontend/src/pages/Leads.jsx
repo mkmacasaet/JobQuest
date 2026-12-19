@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Search, ExternalLink, ArrowRightCircle, XCircle } from "lucide-react";
 
-export default function Leads({ leads = [], onPromoteLead, onSkipLead }) {
+export default function Leads({ leads = [], onSelectLead, onPromoteLead, onSkipLead }) {
   const [feedFilter, setFeedFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("To review");
   const [query, setQuery] = useState("");
@@ -87,7 +87,8 @@ export default function Leads({ leads = [], onPromoteLead, onSkipLead }) {
           filtered.slice(0, 100).map((lead) => (
             <div
               key={lead.id}
-              className="bg-white rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              onClick={() => onSelectLead(lead)}
+              className="bg-white rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-blue-50/30 transition-colors cursor-pointer"
             >
               <div className="space-y-1.5 min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -122,6 +123,7 @@ export default function Leads({ leads = [], onPromoteLead, onSkipLead }) {
                       href={lead.jobUrl}
                       target="_blank"
                       rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
                       className="text-blue-600 hover:text-blue-700"
                       title="Open Posting"
                     >
@@ -144,7 +146,7 @@ export default function Leads({ leads = [], onPromoteLead, onSkipLead }) {
                 )}
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
                 {lead.status === "To review" ? (
                   <>
                     <button
