@@ -23,6 +23,9 @@ export default function App() {
   const [mode, setMode] = useState(getSavedMode);
   const [showLanding, setShowLanding] = useState(true);
   const [activePage, setActivePage] = useState("dashboard");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => localStorage.getItem("jobquest_sidebar_collapsed") === "true"
+  );
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
@@ -277,6 +280,14 @@ export default function App() {
         onBackToLanding={() => setShowLanding(true)}
         mode={mode}
         onResetDemo={handleResetDemo}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => {
+          setSidebarCollapsed((prev) => {
+            const next = !prev;
+            localStorage.setItem("jobquest_sidebar_collapsed", String(next));
+            return next;
+          });
+        }}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
@@ -294,7 +305,7 @@ export default function App() {
           }}
         />
 
-        <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-6 w-full">
           {activePage === "dashboard" && (
             <Dashboard data={data} onNavigate={setActivePage} onToggleQuest={handleToggleQuest} />
           )}
