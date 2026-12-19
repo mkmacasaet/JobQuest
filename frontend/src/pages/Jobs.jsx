@@ -30,12 +30,12 @@ export default function Jobs({ jobs, onAddJob, onEditJob, onAdvanceJob, onDelete
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Job Listing</h1>
+          <h1 className="font-display text-2xl font-extrabold text-slate-900">Job Listing</h1>
           <p className="text-sm text-slate-500">Manage applications and earn XP as you advance stages.</p>
         </div>
         <button
           onClick={onAddJob}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           New Application
@@ -43,14 +43,14 @@ export default function Jobs({ jobs, onAddJob, onEditJob, onAdvanceJob, onDelete
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search company, role, or location..."
-            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
 
@@ -76,7 +76,7 @@ export default function Jobs({ jobs, onAddJob, onEditJob, onAdvanceJob, onDelete
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500">
                 <th className="py-3 px-4">Company &amp; Role</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4">Location / Salary</th>
@@ -88,14 +88,14 @@ export default function Jobs({ jobs, onAddJob, onEditJob, onAdvanceJob, onDelete
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-slate-500">
-                    No matching jobs found. Click <strong>New Application</strong> to start a quest!
+                    No matching jobs found. Click <strong>New Application</strong> to start a quest.
                   </td>
                 </tr>
               ) : (
                 filtered.map((job) => {
                   const next = NEXT_STATUS[job.status];
                   return (
-                    <tr key={job.id} className="hover:bg-blue-50/30 transition-colors">
+                    <tr key={job.id} className="hover:bg-blue-50/40 transition-colors">
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                           {job.company}
@@ -120,17 +120,17 @@ export default function Jobs({ jobs, onAddJob, onEditJob, onAdvanceJob, onDelete
                       </td>
                       <td className="py-3.5 px-4 text-xs text-slate-600">
                         <div>{job.location || "—"}</div>
-                        <div className="text-slate-400">{job.salaryRange || ""}</div>
+                        <div className="text-slate-400 tabular-nums">{job.salaryRange || ""}</div>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-xs font-semibold text-blue-600 tabular-nums">
-                        +{job.xpAwarded || 0}
+                      <td className="py-3.5 px-4 text-xs font-bold text-blue-600 tabular-nums">
+                        +{job.xpAwarded || 0} XP
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="flex items-center justify-end gap-1.5">
                           {next && (
                             <button
                               onClick={() => onAdvanceJob(job, next)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 cursor-pointer"
                               title={`Advance to ${next}`}
                             >
                               {next} <ArrowUpRight className="w-3 h-3" />

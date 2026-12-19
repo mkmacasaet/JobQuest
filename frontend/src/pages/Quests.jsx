@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Plus, Trash2, Check, Swords, Shield, ListTodo } from "lucide-react";
+import { Plus, Trash2, Check } from "lucide-react";
 
 const CATEGORIES = [
-  { id: "daily", label: "Daily Quests", xp: 25, icon: Swords, badge: "bg-blue-50 text-blue-700 border-blue-200" },
-  { id: "boss", label: "Weekly Boss Goals", xp: 200, icon: Shield, badge: "bg-amber-50 text-amber-700 border-amber-200" },
-  { id: "todo", label: "General To-Dos", xp: 25, icon: ListTodo, badge: "bg-slate-100 text-slate-700 border-slate-200" },
+  { id: "daily", label: "Daily Quests", xp: 25, surface: "bg-white", countTone: "bg-blue-50 text-blue-700" },
+  { id: "boss", label: "Weekly Boss Goals", xp: 200, surface: "bg-blue-50", countTone: "bg-blue-600 text-white" },
+  { id: "todo", label: "General To-Dos", xp: 25, surface: "bg-white", countTone: "bg-slate-100 text-slate-700" },
 ];
 
 export default function Quests({ quests, onCreateQuest, onToggleQuest, onDeleteQuest }) {
@@ -22,25 +22,25 @@ export default function Quests({ quests, onCreateQuest, onToggleQuest, onDeleteQ
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Quest Board</h1>
+        <h1 className="font-display text-2xl font-extrabold text-slate-900">Quest Board</h1>
         <p className="text-sm text-slate-500">Complete daily quests and weekly boss goals to build your streak and earn XP.</p>
       </div>
 
       {/* Add Quest Form */}
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row gap-3"
+        className="bg-white rounded-xl p-4 flex flex-col sm:flex-row gap-3"
       >
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Add a new quest (e.g. Apply to 3 remote roles, Tailor resume)..."
-          className="flex-1 px-3.5 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="flex-1 px-3.5 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
         />
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
         >
           {CATEGORIES.map((c) => (
             <option key={c.id} value={c.id}>
@@ -50,7 +50,7 @@ export default function Quests({ quests, onCreateQuest, onToggleQuest, onDeleteQ
         </select>
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Add Quest
@@ -59,31 +59,30 @@ export default function Quests({ quests, onCreateQuest, onToggleQuest, onDeleteQ
 
       {/* Quest Columns */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {CATEGORIES.map(({ id, label, icon: Icon, badge }) => {
+        {CATEGORIES.map(({ id, label, surface, countTone }) => {
           const items = quests.filter((q) => q.category === id);
           return (
-            <div key={id} className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+            <div key={id} className={`${surface} rounded-xl p-6 space-y-4`}>
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Icon className="w-4 h-4 text-blue-600" />
-                  <h2 className="text-base font-semibold text-slate-900">{label}</h2>
-                </div>
-                <span className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${badge}`}>
+                <h2 className="font-display text-lg font-extrabold text-slate-900">{label}</h2>
+                <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums ${countTone}`}>
                   {items.length}
                 </span>
               </div>
 
               {items.length === 0 ? (
-                <p className="text-xs text-slate-400 py-6 text-center">No quests in this category yet.</p>
+                <p className="text-xs text-slate-400 py-8 text-center">No quests in this category yet.</p>
               ) : (
                 <div className="space-y-2.5">
                   {items.map((q) => (
                     <div
                       key={q.id}
-                      className={`p-3 rounded-lg border transition-colors flex items-start justify-between gap-2.5 ${
+                      className={`p-3.5 rounded-lg transition-colors flex items-start justify-between gap-2.5 ${
                         q.completed
-                          ? "bg-slate-50 border-slate-200 opacity-75"
-                          : "bg-white border-slate-200 hover:border-blue-300"
+                          ? "bg-slate-100/70 opacity-70"
+                          : id === "boss"
+                          ? "bg-white hover:bg-blue-100/60"
+                          : "bg-slate-50 hover:bg-blue-50"
                       }`}
                     >
                       <button
@@ -94,16 +93,16 @@ export default function Quests({ quests, onCreateQuest, onToggleQuest, onDeleteQ
                           className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
                             q.completed
                               ? "bg-emerald-500 border-emerald-500 text-white"
-                              : "border-blue-400 bg-white"
+                              : "border-blue-500 bg-white"
                           }`}
                         >
                           {q.completed && <Check className="w-3 h-3" />}
                         </span>
                         <div className="min-w-0">
-                          <div className={`text-sm font-medium ${q.completed ? "line-through text-slate-400" : "text-slate-800"}`}>
+                          <div className={`text-sm font-medium ${q.completed ? "line-through text-slate-400" : "text-slate-900"}`}>
                             {q.title}
                           </div>
-                          <div className="text-[11px] font-mono text-blue-600 mt-0.5">
+                          <div className="text-xs font-bold text-blue-600 mt-0.5 tabular-nums">
                             +{q.xpReward} XP
                           </div>
                         </div>
