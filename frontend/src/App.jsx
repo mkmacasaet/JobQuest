@@ -138,6 +138,7 @@ export default function App() {
   const handleCreateQuest = async (payload) => {
     const res = await api.createQuest(mode, payload);
     setData((prev) => ({ ...prev, quests: [res.quest, ...prev.quests] }));
+    showToast("Quest Added", res.quest.title);
   };
 
   const handleToggleQuest = async (id) => {

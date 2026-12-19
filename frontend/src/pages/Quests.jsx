@@ -10,13 +10,19 @@ const CATEGORIES = [
 export default function Quests({ quests, onSelectQuest, onCreateQuest, onToggleQuest, onDeleteQuest }) {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("daily");
+  const [adding, setAdding] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || adding) return;
     const cat = CATEGORIES.find((c) => c.id === category);
-    onCreateQuest({ title: title.trim(), category, xpReward: cat ? cat.xp : 25 });
-    setTitle("");
+    setAdding(true);
+    try {
+      await onCreateQuest({ title: title.trim(), category, xpReward: cat ? cat.xp : 25 });
+      setTitle("");
+    } finally {
+      setAdding(false);
+    }
   };
 
   return (
@@ -32,6 +38,7 @@ export default function Quests({ quests, onSelectQuest, onCreateQuest, onToggleQ
         className="bg-white rounded-xl p-4 flex flex-col sm:flex-row gap-3"
       >
         <input
+          required
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Add a new quest (e.g. Apply to 3 remote roles, Tailor resume)..."
@@ -50,10 +57,11 @@ export default function Quests({ quests, onSelectQuest, onCreateQuest, onToggleQ
         </select>
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
+          disabled={adding}
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          Add Quest
+          {adding ? "Adding..." : "Add Quest"}
         </button>
       </form>
 
