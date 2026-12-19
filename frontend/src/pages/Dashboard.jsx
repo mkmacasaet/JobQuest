@@ -15,7 +15,12 @@ export default function Dashboard({ data, onNavigate, onToggleQuest }) {
   const completedQuests = quests.filter((q) => q.completed).length;
 
   const upcomingInterviews = jobs
-    .filter((j) => j.interviewDate && INTERVIEW_STAGES.includes(j.status))
+    .filter(
+      (j) =>
+        j.interviewDate &&
+        INTERVIEW_STAGES.includes(j.status) &&
+        j.stageState !== "Completed (Waiting)"
+    )
     .sort((a, b) => a.interviewDate.localeCompare(b.interviewDate));
 
   const activeQuests = quests.filter((q) => !q.completed).slice(0, 4);

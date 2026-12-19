@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, Pencil, Trash2, X } from "lucide-react";
-import { JOB_SOURCES, JOB_STATUSES, STATUS_STYLES, TARGET_TRACKS } from "../utils/gamification";
+import { INTERVIEW_STAGES, JOB_SOURCES, JOB_STATUSES, STAGE_STATES, STATUS_STYLES, TARGET_TRACKS } from "../utils/gamification";
 
 const SCHEMAS = {
   application: [
     { key: "company", label: "Company", type: "text", required: true },
     { key: "role", label: "Position", type: "text", required: true },
     { key: "status", label: "Status", type: "select", options: JOB_STATUSES },
+    { key: "stageState", label: "Stage State", type: "select", options: ["", ...STAGE_STATES] },
     { key: "targetTrack", label: "Target Track", type: "select", options: ["", ...TARGET_TRACKS] },
     { key: "source", label: "Source / Platform", type: "select", options: ["", ...JOB_SOURCES] },
     { key: "fit", label: "Fit", type: "select", options: ["", "High", "Med", "Low"] },
@@ -284,6 +285,24 @@ export default function RecordModal({
               </div>
 
               <div className="flex items-center gap-2">
+                {type === "application" &&
+                  (INTERVIEW_STAGES.includes(data.status) || data.status === "Assessment / Test") &&
+                  data.stageState !== "Completed (Waiting)" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const followUp = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+                        onSave("application", {
+                          ...data,
+                          stageState: "Completed (Waiting)",
+                          nextFollowUpDate: data.nextFollowUpDate || followUp,
+                        });
+                      }}
+                      className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
+                    >
+                      Round Done (Waiting)
+                    </button>
+                  )}
                 {type === "lead" && data.status === "To review" && (
                   <>
                     <button

@@ -37,6 +37,12 @@ export const INTERVIEW_STAGES = [
   "Final / Executive Interview",
 ];
 
+export const STAGE_STATES = [
+  "To Schedule",
+  "Scheduled",
+  "Completed (Waiting)",
+];
+
 export const TARGET_TRACKS = [
   "Ops / Coordinator",
   "LMS / L&D / EdTech",

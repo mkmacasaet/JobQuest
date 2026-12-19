@@ -18,7 +18,7 @@ const JOB_HEADERS = [
   "id", "company", "role", "status", "dateFound", "appliedDate",
   "targetTrack", "resumeVersion", "source", "location", "salaryRange",
   "jobUrl", "contact", "nextFollowUpDate", "interviewDate", "notes",
-  "fit", "followUpEventId", "calendarEventId", "xpAwarded", "createdAt", "updatedAt"
+  "fit", "followUpEventId", "calendarEventId", "xpAwarded", "createdAt", "updatedAt", "stageState"
 ];
 
 const LEAD_HEADERS = [
@@ -274,6 +274,7 @@ function createJob_(payload) {
     xpAwarded: baseXp,
     createdAt: now,
     updatedAt: now,
+    stageState: payload.stageState || (payload.interviewDate ? "Scheduled" : "To Schedule"),
   };
 
   if (INTERVIEW_STAGES.indexOf(job.status) !== -1 && job.interviewDate) {
@@ -314,6 +315,7 @@ function updateJob_(payload) {
     status: newStatus,
     xpAwarded: Math.max(previousMaxBase, targetBase),
     updatedAt: new Date().toISOString(),
+    stageState: payload.stageState !== undefined ? payload.stageState : (existing.stageState || (payload.interviewDate ? "Scheduled" : "To Schedule")),
   });
 
   if (updated.status === "Applied" && !updated.appliedDate) {

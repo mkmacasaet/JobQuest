@@ -40,6 +40,7 @@ export const INITIAL_DEMO_DATA = {
       followUpEventId: "",
       calendarEventId: "demo-cal-1",
       xpAwarded: 150,
+      stageState: "Scheduled",
       createdAt: today,
       updatedAt: today,
     },

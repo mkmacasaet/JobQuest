@@ -168,6 +168,7 @@ export const api = {
         followUpEventId: "",
         calendarEventId: "",
         xpAwarded: baseXp,
+        stageState: payload.stageState || (payload.interviewDate ? "Scheduled" : "To Schedule"),
         createdAt: now,
         updatedAt: now,
       };
@@ -201,6 +202,7 @@ export const api = {
         nextFollowUpDate:
           payload.nextFollowUpDate || existing.nextFollowUpDate || (newStatus === "Applied" ? inSevenDays : ""),
         xpAwarded: Math.max(prevBase, targetBase),
+        stageState: payload.stageState ?? existing.stageState ?? (payload.interviewDate ? "Scheduled" : "To Schedule"),
         updatedAt: now,
       };
       store.jobs[idx] = updated;

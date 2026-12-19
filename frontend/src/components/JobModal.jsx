@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { JOB_SOURCES, JOB_STATUSES, TARGET_TRACKS } from "../utils/gamification";
+import { JOB_SOURCES, JOB_STATUSES, STAGE_STATES, TARGET_TRACKS } from "../utils/gamification";
 
 const EMPTY_FORM = {
   company: "",
   role: "",
   status: "Researching",
+  stageState: "To Schedule",
   targetTrack: "Ops / Coordinator",
   source: "LinkedIn",
   fit: "High",
@@ -84,6 +85,18 @@ export default function JobModal({ isOpen, initialJob, onClose, onSave }) {
                 className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
               >
                 {JOB_STATUSES.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Stage State</label>
+              <select
+                value={form.stageState || "To Schedule"}
+                onChange={(e) => handleChange("stageState", e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+              >
+                {STAGE_STATES.map((s) => (
                   <option key={s} value={s}>{s}</option>
                 ))}
               </select>

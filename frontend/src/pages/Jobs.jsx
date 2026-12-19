@@ -127,6 +127,9 @@ export default function Jobs({ jobs, onAddJob, onSelectJob, onEditJob, onAdvance
                         <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${STATUS_STYLES[job.status]}`}>
                           {job.status}
                         </span>
+                        {job.stageState && (
+                          <div className="text-[11px] text-slate-500 mt-1">{job.stageState}</div>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 text-xs text-slate-600">
                         <div>{job.location || "—"}</div>
