@@ -18,7 +18,8 @@ const JOB_HEADERS = [
   "id", "company", "role", "status", "dateFound", "appliedDate",
   "targetTrack", "resumeVersion", "source", "location", "salaryRange",
   "jobUrl", "contact", "nextFollowUpDate", "interviewDate", "notes",
-  "fit", "followUpEventId", "calendarEventId", "xpAwarded", "createdAt", "updatedAt", "stageState"
+  "fit", "followUpEventId", "calendarEventId", "xpAwarded", "createdAt", "updatedAt", "stageState",
+  "resumeUrl", "coverLetterUrl", "jdUrl", "driveFolderUrl"
 ];
 
 const LEAD_HEADERS = [
@@ -123,6 +124,8 @@ function doPost(e) {
         return jsonResponse_({ ok: true, data: deleteQuest_(payload.id) });
       case "n8nAddJob":
         return jsonResponse_({ ok: true, data: handleN8nIncomingLead_(body) });
+      case "n8nUpsertJob":
+        return jsonResponse_({ ok: true, data: handleN8nUpsertJob_(body) });
       default:
         throw new Error("Unsupported POST action: " + action);
     }
@@ -173,6 +176,17 @@ function ensureTab_(ss, name, headers) {
   if (!sheet) {
     sheet = ss.insertSheet(name);
     sheet.appendRow(headers);
+    return sheet;
+  }
+  const lastCol = sheet.getLastColumn();
+  if (lastCol === 0) {
+    sheet.appendRow(headers);
+    return sheet;
+  }
+  const existingHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
+  const missing = headers.filter((h) => existingHeaders.indexOf(h) === -1);
+  if (missing.length > 0) {
+    sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
   }
   return sheet;
 }
@@ -275,6 +289,10 @@ function createJob_(payload) {
     createdAt: now,
     updatedAt: now,
     stageState: payload.stageState || (payload.interviewDate ? "Scheduled" : "To Schedule"),
+    resumeUrl: payload.resumeUrl || "",
+    coverLetterUrl: payload.coverLetterUrl || "",
+    jdUrl: payload.jdUrl || "",
+    driveFolderUrl: payload.driveFolderUrl || "",
   };
 
   if (INTERVIEW_STAGES.indexOf(job.status) !== -1 && job.interviewDate) {
@@ -619,6 +637,44 @@ function handleN8nIncomingLead_(body) {
   };
   appendRowObj_(SHEET_TABS.LEADS, LEAD_HEADERS, lead);
   return { lead: lead };
+}
+
+function handleN8nUpsertJob_(body) {
+  const expectedKey = PropertiesService.getScriptProperties().getProperty("N8N_API_KEY");
+  if (!expectedKey || body.apiKey !== expectedKey) {
+    throw new Error("Unauthorized n8n webhook call");
+  }
+  const p = body.payload || {};
+  const rows = readTable_(SHEET_TABS.JOBS, JOB_HEADERS);
+
+  const norm = (v) => String(v || "").trim().toLowerCase();
+  const targetUrl = norm(p.jobUrl);
+  const targetKey = norm(p.company) + "|" + norm(p.role);
+
+  let existing = null;
+  if (p.id) {
+    existing = rows.find((r) => r.id === p.id) || null;
+  }
+  if (!existing && targetUrl) {
+    existing = rows.find((r) => norm(r.jobUrl) === targetUrl) || null;
+  }
+  if (!existing && norm(p.company) && norm(p.role)) {
+    existing = rows.find((r) => norm(r.company) + "|" + norm(r.role) === targetKey) || null;
+  }
+
+  if (existing) {
+    const merged = { id: existing.id };
+    Object.keys(p).forEach((k) => {
+      if (p[k] !== undefined && p[k] !== null && p[k] !== "") {
+        merged[k] = p[k];
+      }
+    });
+    const res = updateJob_(merged);
+    return Object.assign({ action: "updated" }, res);
+  }
+
+  const res = createJob_(p);
+  return Object.assign({ action: "created" }, res);
 }
 
 // ---------------------------------------------------------------------------

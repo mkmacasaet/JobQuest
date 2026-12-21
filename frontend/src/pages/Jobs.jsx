@@ -232,6 +232,54 @@ export default function Jobs({ jobs, onAddJob, onSelectJob, onAdvanceJob }) {
                           )}
                         </div>
                         <div className="text-xs text-slate-500 mt-0.5">{job.company}</div>
+                        {(job.resumeUrl || job.coverLetterUrl || job.jdUrl || job.driveFolderUrl) && (
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                            {job.resumeUrl && (
+                              <a
+                                href={job.resumeUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100"
+                              >
+                                Resume
+                              </a>
+                            )}
+                            {job.coverLetterUrl && (
+                              <a
+                                href={job.coverLetterUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                              >
+                                CL
+                              </a>
+                            )}
+                            {job.jdUrl && (
+                              <a
+                                href={job.jdUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200"
+                              >
+                                JD
+                              </a>
+                            )}
+                            {job.driveFolderUrl && (
+                              <a
+                                href={job.driveFolderUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100"
+                              >
+                                Folder
+                              </a>
+                            )}
+                          </div>
+                        )}
                       </td>
 
                       <td className="py-3.5 px-4">
