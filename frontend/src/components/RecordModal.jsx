@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, Pencil, Trash2, X } from "lucide-react";
+import { addDaysPhIso } from "../utils/date";
 import { INTERVIEW_STAGES, JOB_SOURCES, JOB_STATUSES, STAGE_STATES, STATUS_STYLES, TARGET_TRACKS } from "../utils/gamification";
 
 const SCHEMAS = {
@@ -291,7 +292,7 @@ export default function RecordModal({
                     <button
                       type="button"
                       onClick={() => {
-                        const followUp = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+                        const followUp = addDaysPhIso(5);
                         onSave("application", {
                           ...data,
                           stageState: "Completed (Waiting)",

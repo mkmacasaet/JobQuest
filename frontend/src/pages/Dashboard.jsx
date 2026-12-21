@@ -1,11 +1,12 @@
 import { ArrowRight } from "lucide-react";
+import { getPhTodayIso } from "../utils/date";
 import { INTERVIEW_STAGES, JOB_STATUSES, STATUS_STYLES, getLevelProgress } from "../utils/gamification";
 
 export default function Dashboard({ data, onNavigate, onToggleQuest }) {
   const { profile, jobs, quests, achievements } = data;
   const { level, title, currentLevelMinXp, nextLevelMinXp, progressPct } = getLevelProgress(profile.xp);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getPhTodayIso();
   const dailyGoal = Number(profile.dailyGoal) || 10;
   const appliedToday = jobs.filter((j) => j.appliedDate === today).length;
   const appliedCount = jobs.filter((j) => j.status !== "Researching").length;

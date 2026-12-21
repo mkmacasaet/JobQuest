@@ -78,7 +78,7 @@ function doGet(e) {
     const action = (e && e.parameter && e.parameter.action) || "ping";
 
     if (action === "ping") {
-      return jsonResponse_({ ok: true, data: { status: "healthy", timestamp: new Date().toISOString() } });
+      return jsonResponse_({ ok: true, data: { status: "healthy", timestamp: nowPhIso_() } });
     }
     if (action === "bootstrap") {
       return jsonResponse_({ ok: true, data: getBootstrapData_() });
@@ -235,7 +235,7 @@ function saveProfile_(updates) {
 // ---------------------------------------------------------------------------
 
 function createJob_(payload) {
-  const now = new Date().toISOString();
+  const now = nowPhIso_();
   const today = todayIso_();
   const status = payload.status || "Researching";
   const baseXp = STAGE_BASE_XP[status] || 0;
@@ -314,7 +314,7 @@ function updateJob_(payload) {
   const updated = Object.assign({}, existing, payload, {
     status: newStatus,
     xpAwarded: Math.max(previousMaxBase, targetBase),
-    updatedAt: new Date().toISOString(),
+    updatedAt: nowPhIso_(),
     stageState: payload.stageState !== undefined ? payload.stageState : (existing.stageState || (payload.interviewDate ? "Scheduled" : "To Schedule")),
   });
 
@@ -345,7 +345,7 @@ function deleteJob_(id) {
 function syncInterviewCalendarEvent_(job) {
   try {
     const cal = CalendarApp.getDefaultCalendar();
-    const start = new Date(job.interviewDate);
+    const start = parsePhDateTime_(job.interviewDate);
     if (isNaN(start.getTime())) return job.calendarEventId || "";
     const end = new Date(start.getTime() + 60 * 60 * 1000);
     const title = "Interview: " + job.role + " @ " + job.company;
@@ -435,7 +435,7 @@ function createQuest_(payload) {
     xpReward: Number(payload.xpReward) || defaultXp,
     dueDate: payload.dueDate || todayIso_(),
     completedAt: "",
-    createdAt: new Date().toISOString(),
+    createdAt: nowPhIso_(),
   };
   appendRowObj_(SHEET_TABS.QUESTS, QUEST_HEADERS, quest);
   return { quest: quest };
@@ -473,7 +473,7 @@ function toggleQuest_(id) {
 
   const updated = Object.assign({}, existing, {
     completed: nowCompleted,
-    completedAt: nowCompleted ? (existing.completedAt || new Date().toISOString()) : "",
+    completedAt: nowCompleted ? (existing.completedAt || nowPhIso_()) : "",
   });
 
   updateRowObj_(sheet, idx + 2, QUEST_HEADERS, updated);
@@ -561,7 +561,7 @@ function evaluateBadges_(profile) {
         title: def.title,
         description: def.description,
         icon: def.icon,
-        unlockedAt: new Date().toISOString(),
+        unlockedAt: nowPhIso_(),
       };
       appendRowObj_(SHEET_TABS.ACHIEVEMENTS, ACHIEVEMENT_HEADERS, badge);
       newlyUnlocked.push(badge);
@@ -582,7 +582,7 @@ function notifyN8n_(eventName, data) {
     UrlFetchApp.fetch(url, {
       method: "post",
       contentType: "application/json",
-      payload: JSON.stringify({ event: eventName, timestamp: new Date().toISOString(), data: data }),
+      payload: JSON.stringify({ event: eventName, timestamp: nowPhIso_(), data: data }),
       muteHttpExceptions: true,
     });
   } catch (err) {
@@ -662,8 +662,22 @@ function deleteRowById_(tabName, headers, id) {
   return { deletedId: id };
 }
 
+const PH_TIMEZONE = "Asia/Manila";
+
+function nowPhIso_() {
+  return Utilities.formatDate(new Date(), PH_TIMEZONE, "yyyy-MM-dd'T'HH:mm:ssXXX");
+}
+
+function parsePhDateTime_(value) {
+  const str = String(value || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(str)) {
+    return new Date(str + "+08:00");
+  }
+  return new Date(str);
+}
+
 function todayIso_() {
-  return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd");
+  return Utilities.formatDate(new Date(), PH_TIMEZONE, "yyyy-MM-dd");
 }
 
 function yesterdayIso_() {
@@ -672,7 +686,7 @@ function yesterdayIso_() {
 
 function addDaysIso_(days) {
   const d = new Date(Date.now() + days * 86400000);
-  return Utilities.formatDate(d, Session.getScriptTimeZone(), "yyyy-MM-dd");
+  return Utilities.formatDate(d, PH_TIMEZONE, "yyyy-MM-dd");
 }
 
 function jsonResponse_(obj) {

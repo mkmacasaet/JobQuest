@@ -1,7 +1,9 @@
-const today = new Date().toISOString().slice(0, 10);
-const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-const inThreeDays = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
-const inSevenDays = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+import { addDaysPhIso, getPhTodayIso } from "../utils/date";
+
+const today = getPhTodayIso();
+const tomorrow = addDaysPhIso(1);
+const inThreeDays = addDaysPhIso(3);
+const inSevenDays = addDaysPhIso(7);
 
 export const INITIAL_DEMO_DATA = {
   profile: {

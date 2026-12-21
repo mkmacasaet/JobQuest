@@ -1,4 +1,5 @@
 import { INITIAL_DEMO_DATA } from "../data/demoData";
+import { addDaysPhIso, getPhTodayIso } from "../utils/date";
 import { BADGE_CATALOG, INTERVIEW_STAGES, STAGE_BASE_XP, getRankTitle } from "../utils/gamification";
 
 const DEMO_STORAGE_KEY = "jobquest_demo_store_v2";
@@ -46,8 +47,8 @@ export function resetDemoStore() {
 }
 
 function applyDemoProgress(store, baseXp) {
-  const today = new Date().toISOString().slice(0, 10);
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const today = getPhTodayIso();
+  const yesterday = addDaysPhIso(-1);
   let streak = Number(store.profile.streak) || 0;
   if (store.profile.lastActiveDate !== today) {
     streak = store.profile.lastActiveDate === yesterday ? streak + 1 : 1;
@@ -95,7 +96,7 @@ function evaluateDemoBadges(store) {
         const badge = {
           id: crypto.randomUUID(),
           ...def,
-          unlockedAt: new Date().toISOString().slice(0, 10),
+          unlockedAt: getPhTodayIso(),
         };
         store.achievements.push(badge);
         newlyUnlocked.push(badge);
@@ -142,8 +143,8 @@ export const api = {
   async createJob(mode, payload) {
     if (mode === "demo") {
       const store = loadDemoStore();
-      const now = new Date().toISOString().slice(0, 10);
-      const inSevenDays = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+      const now = getPhTodayIso();
+      const inSevenDays = addDaysPhIso(7);
       const status = payload.status || "Researching";
       const baseXp = STAGE_BASE_XP[status] || 0;
       const xpGained = baseXp > 0 ? applyDemoProgress(store, baseXp) : 0;
@@ -191,8 +192,8 @@ export const api = {
       const targetBase = STAGE_BASE_XP[newStatus] || 0;
       const delta = Math.max(0, targetBase - prevBase);
       const xpGained = delta > 0 ? applyDemoProgress(store, delta) : 0;
-      const now = new Date().toISOString().slice(0, 10);
-      const inSevenDays = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+      const now = getPhTodayIso();
+      const inSevenDays = addDaysPhIso(7);
 
       const updated = {
         ...existing,
@@ -283,9 +284,9 @@ export const api = {
         category,
         completed: false,
         xpReward: Number(payload.xpReward) || (category === "boss" ? 200 : 25),
-        dueDate: payload.dueDate || new Date().toISOString().slice(0, 10),
+        dueDate: payload.dueDate || getPhTodayIso(),
         completedAt: "",
-        createdAt: new Date().toISOString().slice(0, 10),
+        createdAt: getPhTodayIso(),
       };
       store.quests.unshift(quest);
       saveDemoStore(store);
@@ -320,7 +321,7 @@ export const api = {
       const updated = {
         ...existing,
         completed: nowCompleted,
-        completedAt: nowCompleted ? (existing.completedAt || new Date().toISOString().slice(0, 10)) : "",
+        completedAt: nowCompleted ? (existing.completedAt || getPhTodayIso()) : "",
       };
       store.quests[idx] = updated;
       const unlockedBadges = evaluateDemoBadges(store);
