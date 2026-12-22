@@ -28,6 +28,7 @@ export default function App() {
   );
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [toast, setToast] = useState(null);
 
   const [pinModalOpen, setPinModalOpen] = useState(false);
@@ -66,6 +67,35 @@ export default function App() {
   useEffect(() => {
     loadData(mode);
   }, [mode, loadData]);
+
+  const handleSync = useCallback(async () => {
+    if (syncing) return;
+    if (mode !== "live") {
+      setPinError("Unlock Live Mode to sync from your Google Sheet.");
+      setPinModalOpen(true);
+      return;
+    }
+    setSyncing(true);
+    try {
+      const res = await api.bootstrap("live");
+      setData(res);
+      showToast("Synced", "All data refreshed from spreadsheet");
+    } catch (err) {
+      if (err.message === "UNAUTHORIZED_PIN") {
+        setSavedMode("demo");
+        setSavedPin("");
+        setMode("demo");
+        const demo = await api.bootstrap("demo");
+        setData(demo);
+        setPinError("Invalid PIN. Returned to Demo Mode.");
+        setPinModalOpen(true);
+      } else {
+        showToast("Sync Failed", err.message || "Could not sync from spreadsheet");
+      }
+    } finally {
+      setSyncing(false);
+    }
+  }, [mode, syncing, showToast]);
 
   const handleRewardFeedback = (result, label) => {
     if (result.unlockedBadges && result.unlockedBadges.length > 0) {
@@ -300,10 +330,8 @@ export default function App() {
             setPinError("");
             setPinModalOpen(true);
           }}
-          onQuickAddJob={() => {
-            setEditingJob(null);
-            setJobModalOpen(true);
-          }}
+          onSync={handleSync}
+          syncing={syncing}
         />
 
         <main className="flex-1 p-6 w-full">

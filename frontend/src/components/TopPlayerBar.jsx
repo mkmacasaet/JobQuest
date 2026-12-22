@@ -1,7 +1,7 @@
-import { Plus } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { getLevelProgress } from "../utils/gamification";
 
-export default function TopPlayerBar({ profile, mode, onSwitchToDemo, onOpenPinModal, onQuickAddJob }) {
+export default function TopPlayerBar({ profile, mode, onSwitchToDemo, onOpenPinModal, onSync, syncing }) {
   const { level, title, nextLevelMinXp, progressPct } = getLevelProgress(profile.xp);
 
   return (
@@ -50,11 +50,13 @@ export default function TopPlayerBar({ profile, mode, onSwitchToDemo, onOpenPinM
         )}
 
         <button
-          onClick={onQuickAddJob}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
+          onClick={onSync}
+          disabled={syncing}
+          title={mode === "live" ? "Sync all data from spreadsheet" : "Unlock Live Mode to sync from spreadsheet"}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
-          Add Job
+          <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} />
+          {syncing ? "Syncing..." : "Sync"}
         </button>
       </div>
     </header>
