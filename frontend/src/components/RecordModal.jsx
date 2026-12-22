@@ -1,7 +1,36 @@
 import { useEffect, useState } from "react";
-import { ExternalLink, Pencil, Trash2, X } from "lucide-react";
+import { ExternalLink, FileText, Pencil, Trash2, X } from "lucide-react";
 import { addDaysPhIso } from "../utils/date";
 import { INTERVIEW_STAGES, JOB_SOURCES, JOB_STATUSES, STAGE_STATES, STATUS_STYLES, TARGET_TRACKS } from "../utils/gamification";
+
+const PREVIEW_TABS = [
+  { key: "jdUrl", label: "JD" },
+  { key: "resumeUrl", label: "Resume" },
+  { key: "coverLetterUrl", label: "Cover Letter" },
+];
+
+function toPreviewUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return "";
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return "";
+
+  const driveFileMatch = trimmed.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+  if (driveFileMatch) {
+    return `https://drive.google.com/file/d/${driveFileMatch[1]}/preview`;
+  }
+
+  const driveOpenMatch = trimmed.match(/drive\.google\.com\/open\?id=([^&]+)/);
+  if (driveOpenMatch) {
+    return `https://drive.google.com/file/d/${driveOpenMatch[1]}/preview`;
+  }
+
+  const docsMatch = trimmed.match(/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([^/]+)/);
+  if (docsMatch) {
+    return `https://docs.google.com/${docsMatch[1]}/d/${docsMatch[2]}/preview`;
+  }
+
+  return trimmed;
+}
 
 const SCHEMAS = {
   application: [
@@ -74,11 +103,14 @@ export default function RecordModal({
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState({});
   const [saving, setSaving] = useState(false);
+  const [activePreviewTab, setActivePreviewTab] = useState("jdUrl");
 
   useEffect(() => {
     if (record?.data) {
       setDraft({ ...record.data });
       setIsEditing(false);
+      const firstPopulated = PREVIEW_TABS.find((t) => Boolean(record.data[t.key]));
+      setActivePreviewTab(firstPopulated ? firstPopulated.key : "jdUrl");
     }
   }, [record]);
 
@@ -187,13 +219,22 @@ export default function RecordModal({
     );
   };
 
+  const isApplication = type === "application";
+  const sourceRecord = isEditing ? draft : data;
+  const activeTabMeta = PREVIEW_TABS.find((t) => t.key === activePreviewTab) || PREVIEW_TABS[0];
+  const activeRawUrl = sourceRecord[activeTabMeta.key] || "";
+  const activePreviewUrl = toPreviewUrl(activeRawUrl);
+  const driveFolderUrl = sourceRecord.driveFolderUrl || "";
+
   return (
     <div
       className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
+        className={`bg-white rounded-xl shadow-2xl w-full flex flex-col overflow-hidden ${
+          isApplication ? "max-w-6xl h-[90vh]" : "max-w-2xl max-h-[90vh]"
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -237,20 +278,122 @@ export default function RecordModal({
           </div>
         </div>
 
-        {/* 2-Column Body: Field Name (Left) | Value / Input (Right) */}
-        <form id="record-modal-form" onSubmit={handleSave} className="flex-1 overflow-y-auto px-6 py-4 divide-y divide-slate-100">
-          {fields.map((field) => (
-            <div
-              key={field.key}
-              className="py-3 grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-2 sm:gap-4 items-start"
-            >
-              <div className="text-xs font-semibold text-slate-500 pt-1">{field.label}</div>
-              <div className="text-sm text-slate-900 min-w-0">
-                {isEditing ? renderEditControl(field) : renderReadValue(field, data[field.key])}
+        {/* Body: 2-Column Split for Applications, Single-Column for Leads/Quests */}
+        <div className={`flex-1 min-h-0 flex ${isApplication ? "flex-col lg:flex-row" : "flex-col"} overflow-hidden`}>
+          <form
+            id="record-modal-form"
+            onSubmit={handleSave}
+            className={`overflow-y-auto px-6 py-4 divide-y divide-slate-100 ${
+              isApplication ? "w-full lg:w-[44%] xl:w-[42%] shrink-0" : "flex-1"
+            }`}
+          >
+            {fields.map((field) => (
+              <div
+                key={field.key}
+                className="py-3 grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-2 sm:gap-4 items-start"
+              >
+                <div className="text-xs font-semibold text-slate-500 pt-1">{field.label}</div>
+                <div className="text-sm text-slate-900 min-w-0">
+                  {isEditing ? renderEditControl(field) : renderReadValue(field, data[field.key])}
+                </div>
               </div>
+            ))}
+          </form>
+
+          {isApplication && (
+            <div className="flex-1 min-h-[360px] lg:min-h-0 flex flex-col border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50">
+              {/* Preview Tab Bar */}
+              <div className="px-4 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-1.5">
+                  {PREVIEW_TABS.map((tab) => {
+                    const hasUrl = Boolean(sourceRecord[tab.key]);
+                    const isActive = activeTabMeta.key === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setActivePreviewTab(tab.key)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          isActive
+                            ? "bg-blue-600 text-white"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        }`}
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            hasUrl
+                              ? isActive
+                                ? "bg-emerald-300"
+                                : "bg-emerald-500"
+                              : isActive
+                                ? "bg-blue-300"
+                                : "bg-slate-300"
+                          }`}
+                        />
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-3 text-xs font-semibold">
+                  {driveFolderUrl && (
+                    <a
+                      href={driveFolderUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-slate-600 hover:text-blue-600"
+                    >
+                      Drive Folder
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  {activeRawUrl && (
+                    <a
+                      href={activeRawUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-blue-600 hover:underline"
+                    >
+                      Open
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              {/* Preview Content */}
+              {activePreviewUrl ? (
+                <iframe
+                  key={activePreviewUrl}
+                  src={activePreviewUrl}
+                  title={`${activeTabMeta.label} Preview`}
+                  className="w-full flex-1 border-0 bg-white"
+                  allow="autoplay"
+                />
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-500">
+                  <FileText className="w-10 h-10 text-slate-300 mb-3" />
+                  <p className="text-sm font-semibold text-slate-700">
+                    No {activeTabMeta.label} URL attached
+                  </p>
+                  <p className="text-xs text-slate-400 mt-1 max-w-xs">
+                    Add a Google Drive or document link to preview it here.
+                  </p>
+                  {!isEditing && (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditing(true)}
+                      className="mt-4 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Add URL
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
-          ))}
-        </form>
+          )}
+        </div>
 
         {/* Footer */}
         <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
