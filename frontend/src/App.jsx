@@ -14,15 +14,27 @@ import Profile from "./pages/Profile";
 import {
   api,
   getSavedMode,
+  getSavedPin,
   resetDemoStore,
   setSavedMode,
   setSavedPin,
 } from "./services/api";
 
+const VALID_PAGES = ["dashboard", "jobs", "leads", "quests", "profile"];
+const SHOW_LANDING_KEY = "jobquest_show_landing";
+const ACTIVE_PAGE_KEY = "jobquest_active_page";
+
 export default function App() {
   const [mode, setMode] = useState(getSavedMode);
-  const [showLanding, setShowLanding] = useState(true);
-  const [activePage, setActivePage] = useState("dashboard");
+  const [showLanding, setShowLanding] = useState(() => {
+    const saved = sessionStorage.getItem(SHOW_LANDING_KEY);
+    if (saved !== null) return saved === "true";
+    return !(getSavedMode() === "live" && Boolean(getSavedPin()));
+  });
+  const [activePage, setActivePage] = useState(() => {
+    const saved = sessionStorage.getItem(ACTIVE_PAGE_KEY);
+    return VALID_PAGES.includes(saved) ? saved : "dashboard";
+  });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => localStorage.getItem("jobquest_sidebar_collapsed") === "true"
   );
@@ -67,6 +79,14 @@ export default function App() {
   useEffect(() => {
     loadData(mode);
   }, [mode, loadData]);
+
+  useEffect(() => {
+    sessionStorage.setItem(SHOW_LANDING_KEY, String(showLanding));
+  }, [showLanding]);
+
+  useEffect(() => {
+    sessionStorage.setItem(ACTIVE_PAGE_KEY, activePage);
+  }, [activePage]);
 
   const handleSync = useCallback(async () => {
     if (syncing) return;
