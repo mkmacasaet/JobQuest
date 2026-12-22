@@ -648,32 +648,59 @@ function handleN8nUpsertJob_(body) {
   const rows = readTable_(SHEET_TABS.JOBS, JOB_HEADERS);
 
   const norm = (v) => String(v || "").trim().toLowerCase();
-  const targetUrl = norm(p.jobUrl);
-  const targetKey = norm(p.company) + "|" + norm(p.role);
+  const normUrl = (v) => norm(v).split("?")[0].replace(/\/+$/, "");
+  const cleanText = (v) => norm(v)
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const targetUrl = normUrl(p.jobUrl);
+  const pCompany = cleanText(p.company);
+  const pRole = cleanText(p.role);
+  const folderHint = norm(p.folderName || (p.company && p.role ? p.company + " - " + p.role : ""));
 
   let existing = null;
   if (p.id) {
     existing = rows.find((r) => r.id === p.id) || null;
   }
   if (!existing && targetUrl) {
-    existing = rows.find((r) => norm(r.jobUrl) === targetUrl) || null;
+    existing = rows.find((r) => normUrl(r.jobUrl) === targetUrl) || null;
   }
   if (!existing && norm(p.company) && norm(p.role)) {
+    const targetKey = norm(p.company) + "|" + norm(p.role);
     existing = rows.find((r) => norm(r.company) + "|" + norm(r.role) === targetKey) || null;
+  }
+  if (!existing && pCompany && pRole) {
+    existing = rows.find((r) => {
+      const rCompany = cleanText(r.company);
+      const rRole = cleanText(r.role);
+      const companyMatch = rCompany && (rCompany === pCompany || rCompany.indexOf(pCompany) !== -1 || pCompany.indexOf(rCompany) !== -1);
+      const roleMatch = rRole && (rRole === pRole || rRole.indexOf(pRole) !== -1 || pRole.indexOf(rRole) !== -1);
+      return companyMatch && roleMatch;
+    }) || null;
+  }
+  if (!existing && folderHint) {
+    existing = rows.find((r) => norm(r.notes).indexOf(folderHint) !== -1) || null;
   }
 
   if (existing) {
     const merged = { id: existing.id };
+    const preserveIfPresent = ["company", "role", "jobUrl"];
     Object.keys(p).forEach((k) => {
-      if (p[k] !== undefined && p[k] !== null && p[k] !== "") {
-        merged[k] = p[k];
-      }
+      if (k === "folderName") return;
+      if (p[k] === undefined || p[k] === null || p[k] === "") return;
+      if (preserveIfPresent.indexOf(k) !== -1 && existing[k]) return;
+      if (k === "status" && existing.status && existing.status !== "Researching") return;
+      merged[k] = p[k];
     });
     const res = updateJob_(merged);
     return Object.assign({ action: "updated" }, res);
   }
 
-  const res = createJob_(p);
+  const createPayload = Object.assign({}, p);
+  delete createPayload.folderName;
+  const res = createJob_(createPayload);
   return Object.assign({ action: "created" }, res);
 }
 
