@@ -167,7 +167,17 @@ export default function Jobs({ jobs, onAddJob, onSelectJob, onAdvanceJob }) {
                     : "none";
 
                   return (
-                    <th key={key} aria-sort={ariaSort} className="py-3 px-4">
+                    <th
+                      key={key}
+                      aria-sort={ariaSort}
+                      className={`py-3 px-4 ${
+                        key === "role"
+                          ? "whitespace-nowrap"
+                          : key === "salaryRange"
+                          ? "w-[160px] min-w-[160px] max-w-[160px] whitespace-nowrap"
+                          : ""
+                      }`}
+                    >
                       <button
                         type="button"
                         onClick={() => handleSort(key)}
@@ -215,7 +225,7 @@ export default function Jobs({ jobs, onAddJob, onSelectJob, onAdvanceJob }) {
                       onClick={() => onSelectJob(job)}
                       className="hover:bg-blue-50/40 transition-colors cursor-pointer"
                     >
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                           <span>{job.role}</span>
                           {job.jobUrl && (
@@ -322,7 +332,10 @@ export default function Jobs({ jobs, onAddJob, onSelectJob, onAdvanceJob }) {
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4 text-xs text-slate-600 tabular-nums">
+                      <td
+                        className="py-3.5 px-4 w-[160px] min-w-[160px] max-w-[160px] text-xs text-slate-600 tabular-nums truncate"
+                        title={job.salaryRange || ""}
+                      >
                         {job.salaryRange || "—"}
                       </td>
 
