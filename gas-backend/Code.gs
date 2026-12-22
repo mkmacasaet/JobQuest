@@ -681,16 +681,29 @@ function handleN8nUpsertJob_(body) {
 // Sheet & Date Utilities
 // ---------------------------------------------------------------------------
 
+function getSheetHeaders_(sheet, fallbackHeaders) {
+  const lastCol = sheet.getLastColumn();
+  if (lastCol === 0) return fallbackHeaders;
+  return sheet.getRange(1, 1, 1, lastCol).getValues()[0].map((h) => String(h || "").trim());
+}
+
 function readTable_(tabName, headers) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(tabName);
   const values = sheet.getDataRange().getValues();
+  if (values.length <= 1) return [];
+  const headerIndex = {};
+  values[0].forEach((cell, idx) => {
+    const key = String(cell || "").trim();
+    if (key && headerIndex[key] === undefined) headerIndex[key] = idx;
+  });
   const rows = [];
   for (let i = 1; i < values.length; i++) {
     const obj = {};
-    headers.forEach((h, colIdx) => {
-      let val = values[i][colIdx];
+    headers.forEach((h) => {
+      const colIdx = headerIndex[h];
+      let val = colIdx !== undefined ? values[i][colIdx] : "";
       if (val instanceof Date) {
-        val = Utilities.formatDate(val, Session.getScriptTimeZone(), "yyyy-MM-dd");
+        val = Utilities.formatDate(val, PH_TIMEZONE, "yyyy-MM-dd");
       }
       obj[h] = val;
     });
@@ -701,12 +714,14 @@ function readTable_(tabName, headers) {
 
 function appendRowObj_(tabName, headers, obj) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(tabName);
-  sheet.appendRow(headers.map((h) => (obj[h] !== undefined ? obj[h] : "")));
+  const actualHeaders = getSheetHeaders_(sheet, headers);
+  sheet.appendRow(actualHeaders.map((h) => (h && obj[h] !== undefined ? obj[h] : "")));
 }
 
 function updateRowObj_(sheet, rowNumber, headers, obj) {
-  const values = headers.map((h) => (obj[h] !== undefined ? obj[h] : ""));
-  sheet.getRange(rowNumber, 1, 1, headers.length).setValues([values]);
+  const actualHeaders = getSheetHeaders_(sheet, headers);
+  const values = actualHeaders.map((h) => (h && obj[h] !== undefined ? obj[h] : ""));
+  sheet.getRange(rowNumber, 1, 1, actualHeaders.length).setValues([values]);
 }
 
 function deleteRowById_(tabName, headers, id) {
